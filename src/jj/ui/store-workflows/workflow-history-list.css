@@ -18,6 +18,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
+  container-type: inline-size;
 }
 .workflow-history-card__header {
   display: flex;
@@ -164,22 +165,44 @@
   padding: 1rem;
   border-top: 1px solid var(--border);
 }
-@media (max-width: 64rem) {
+/* Sized by the card, not the viewport: the pane can be narrow on a wide screen.
+   Source and time share the second line so a row stays two lines tall. */
+@container (max-width: 36rem) {
   .workflow-history-row {
-    grid-template-columns: 1.25rem 2rem minmax(0, 1fr) 2rem;
+    grid-template-columns: 1.25rem 2rem auto auto minmax(0, 1fr) 2rem;
+    row-gap: 0.25rem;
   }
-  .workflow-history-row__source,
-  .workflow-history-row__time {
+  .workflow-history-row__summary {
+    grid-column: 3 / 6;
+  }
+  .workflow-history-row__source {
     grid-column: 3;
+    grid-row: 2;
   }
   .workflow-history-row__time {
+    grid-column: 4 / 6;
+    grid-row: 2;
     display: flex;
     gap: 1rem;
     flex-wrap: wrap;
   }
   .workflow-history-row__menu {
-    grid-column: 4;
+    grid-column: 6;
     grid-row: 1;
+  }
+}
+@container (max-width: 24rem) {
+  .workflow-history-row {
+    grid-template-columns: 1.25rem 2rem minmax(0, 1fr) 2rem;
+  }
+  .workflow-history-row__summary,
+  .workflow-history-row__source,
+  .workflow-history-row__time {
+    grid-column: 3;
+    grid-row: auto;
+  }
+  .workflow-history-row__menu {
+    grid-column: 4;
   }
 }
 @media (max-width: 40rem) {
