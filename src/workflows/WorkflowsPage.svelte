@@ -177,7 +177,7 @@
     flex: none;
     border-top: 1px solid var(--ui-border, var(--border, currentColor));
   }
-  .workflows-footer:empty {
+  .workflows-footer:not(:has(*)) {
     display: none;
   }
   .workflow-error {

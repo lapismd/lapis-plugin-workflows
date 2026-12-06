@@ -9,7 +9,20 @@ import {
   type WorkflowSummary,
 } from "./port";
 
+/** A finished run to show in history before anything is started. */
+export type SeededRun = {
+  workflow: string;
+  status: Exclude<RunStatus, "pending" | "running" | "cancel_requested">;
+  trigger?: string;
+  /** How long ago it started, in minutes. */
+  agoMinutes: number;
+  durationSeconds?: number;
+  logs?: { step: string; text: string; stream?: "stdout" | "stderr" }[];
+};
+
 export type MemoryWorkflowsOptions = {
+  /** Finished runs recorded before the preview starts. */
+  history?: SeededRun[];
   /** Definition files by vault path, e.g. `.lapis/workflows/a.yml`. */
   files?: Record<string, string>;
   /** Delay before each scripted step; 0 finishes steps on the next tick. */
@@ -92,6 +105,50 @@ export class MemoryWorkflows implements WorkflowsPort {
     this.stepDelayMs = options.stepDelayMs ?? 400;
     this.now = options.now ?? Date.now;
     this.maxRunning = options.maxRunning ?? 4;
+    for (const seed of options.history ?? []) this.seed(seed);
+  }
+
+  private seed(seed: SeededRun): void {
+    const created = this.now() - seed.agoMinutes * 60_000;
+    const finished = created + (seed.durationSeconds ?? 4) * 1000;
+    const evidence: WorkflowEvidence[] = [];
+    const add = (data: WorkflowEvidenceData) =>
+      evidence.push({ sequence: evidence.length + 1, at_ms: created, data });
+    const steps = [...new Set((seed.logs ?? []).map((log) => log.step))];
+    for (const step of steps) {
+      add({ kind: "step", step, status: "running" });
+      for (const log of seed.logs!.filter((l) => l.step === step))
+        add({
+          kind: "log",
+          step,
+          stream: log.stream ?? "stdout",
+          text: log.text,
+        });
+      add({
+        kind: "step",
+        step,
+        status:
+          seed.status === "failed" && step === steps.at(-1)
+            ? "failed"
+            : "completed",
+      });
+    }
+    if (seed.status === "skipped")
+      add({
+        kind: "note",
+        text: "Skipped: the current commands are not approved.",
+      });
+    this.stored.push({
+      run: {
+        id: `run-${this.nextId++}`,
+        workflow: seed.workflow,
+        status: seed.status,
+        trigger: seed.trigger ?? "manual",
+        created_ms: created,
+        finished_ms: finished,
+      },
+      evidence,
+    });
   }
 
   dispose(): void {

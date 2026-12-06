@@ -91,12 +91,6 @@
           b.run.id.localeCompare(a.run.id),
       ),
   );
-  const pickerRows = $derived(
-    loadedRows.filter(
-      (row) =>
-        !selection.source || row.run.source.repository === selection.source,
-    ),
-  );
   const loading = $derived(
     catalogLoading || history.groups.some((group) => group.loading),
   );
@@ -239,7 +233,7 @@
                     in the loaded history</span
                   ></span
                 >
-                <WorkflowFilters {selection} rows={pickerRows} {onChange} />
+                <WorkflowFilters {selection} {onChange} />
               </header>
               {#each history.groups as group (`${group.home}:${group.workflow.id}`)}
                 <StoreNotice

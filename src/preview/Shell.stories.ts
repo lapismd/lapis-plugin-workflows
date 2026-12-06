@@ -96,6 +96,59 @@ export const Unavailable: Story = {
 
 const memory = { workflows: { stepDelayMs: 60 } } as const;
 
+// Finished runs so the History tab shows its full table and a run to open.
+const history = [
+  {
+    workflow: "Notify on overdue tasks",
+    status: "completed",
+    trigger: "query",
+    agoMinutes: 6,
+    durationSeconds: 3,
+    logs: [
+      { step: "notify", text: '$ ./scripts/notify.sh "overdue task"\n' },
+      { step: "notify", text: "sent 2 notifications\n" },
+    ],
+  },
+  {
+    workflow: "Archive finished notes",
+    status: "failed",
+    trigger: "schedule",
+    agoMinutes: 95,
+    durationSeconds: 12,
+    logs: [
+      { step: "archive", text: "$ ./scripts/archive.sh\n" },
+      {
+        step: "archive",
+        stream: "stderr",
+        text: "\u001b[31merror:\u001b[0m cannot move Inbox/todo.md\n",
+      },
+    ],
+  },
+  {
+    workflow: "Archive finished notes",
+    status: "completed",
+    trigger: "schedule",
+    agoMinutes: 1500,
+    durationSeconds: 9,
+    logs: [{ step: "archive", text: "moved 4 notes\n" }],
+  },
+  {
+    workflow: "Notify on overdue tasks",
+    status: "skipped",
+    trigger: "manual",
+    agoMinutes: 3000,
+    durationSeconds: 0,
+  },
+  {
+    workflow: "Notify on overdue tasks",
+    status: "cancelled",
+    trigger: "manual",
+    agoMinutes: 4400,
+    durationSeconds: 21,
+    logs: [{ step: "notify", text: "waiting for the network\n" }],
+  },
+] as const;
+
 export const Definitions: Story = {
   args: { options: memory },
   play: async ({ canvasElement }) => {
@@ -118,6 +171,28 @@ export const Definitions: Story = {
       await canvas.findByText("duplicate action id a"),
     ).toBeVisible();
     await expect(canvas.queryByText("Workflows are unavailable")).toBeNull();
+  },
+};
+
+export const RunHistory: Story = {
+  args: {
+    options: { workflows: { stepDelayMs: 60, history: [...history] } },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await ready(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("tab", { name: "History" }, { timeout: 20_000 }),
+    );
+    await expect(
+      (await canvas.findAllByText(/^failed$/i, {}, { timeout: 20_000 }))[0],
+    ).toBeVisible();
+    await expect((await canvas.findAllByText(/^completed$/i))[0]).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Run bookmark filter" }),
+    ).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: "Run author filter" }),
+    ).toBeNull();
   },
 };
 
