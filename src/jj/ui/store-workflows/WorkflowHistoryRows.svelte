@@ -4,7 +4,7 @@
   import { Badge } from "@lapismd/design-core/shadcn/badge";
   import * as DropdownMenu from "@lapismd/design-core/shadcn/dropdown-menu";
   import Calendar from "@lucide/svelte/icons/calendar-days";
-  import Timer from "@lucide/svelte/icons/timer";
+  import Clock from "@lucide/svelte/icons/clock";
   import GitBranch from "@lucide/svelte/icons/git-branch";
   import WorkflowVaultChip from "./WorkflowVaultChip.svelte";
   import Ellipsis from "@lucide/svelte/icons/ellipsis";
@@ -93,7 +93,7 @@
             /></span
           >
           <span
-            ><Timer aria-hidden="true" /><span aria-label="Run duration"
+            ><Clock aria-hidden="true" /><span aria-label="Run duration"
               >{runDuration(run, now)}</span
             ></span
           >
