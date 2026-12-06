@@ -135,7 +135,12 @@
   block-size: 100%;
   min-block-size: 100%;
 }
-/* The frame stays as it is while editing: no focus ring or border change. */
+/* The frame keeps its resting border while editing: no ring or colour change. */
+:is(.workflow-yaml, .workflow-command)
+  .mira-code-editor[data-surface="framed"]:focus-within {
+  border-color: var(--mira-code-editor-border, var(--ui-form-border));
+  box-shadow: none;
+}
 .workflow-yaml .mira-code-editor {
   --mira-code-editor-focus-ring: transparent;
 }
@@ -149,7 +154,6 @@
   ):is(:focus, :focus-within, :focus-visible, .cm-focused) {
   outline: none;
   box-shadow: none;
-  border-color: var(--mira-code-editor-border);
 }
 .workflow-yaml textarea {
   width: 100%;
@@ -300,4 +304,21 @@
   ) {
   outline: none;
   box-shadow: none;
+}
+
+/* The input's own white fill must not paint over the group's rounded border. */
+.workflow-inspector .ui-quantity-input__input {
+  overflow: hidden;
+  background: var(--background);
+}
+.workflow-inspector .ui-quantity-input__input input {
+  background: transparent;
+}
+
+/* Keep the command's line numbers close to the text. */
+.workflow-command .cm-gutters {
+  margin-inline-end: 0;
+}
+.workflow-command .cm-editor .cm-scroller .cm-content {
+  padding-inline-start: 0.25rem;
 }
