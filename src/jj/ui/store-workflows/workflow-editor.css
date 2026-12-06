@@ -322,3 +322,6 @@
 .workflow-command .cm-editor .cm-scroller .cm-content {
   padding-inline-start: 0.25rem;
 }
+.workflow-command .cm-editor .cm-scroller {
+  padding-block: 0.5rem;
+}
