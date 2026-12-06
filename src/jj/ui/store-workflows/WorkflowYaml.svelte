@@ -6,7 +6,8 @@
   let {
     value = $bindable(""),
     disabled = false,
-  }: { value?: string; disabled?: boolean } = $props();
+    minHeight = "28rem",
+  }: { value?: string; disabled?: boolean; minHeight?: string } = $props();
   // Adapted from jj-store: the language is fixed to YAML, so the repository
   // language registry is not needed.
 </script>
@@ -17,9 +18,10 @@
   extensions={[
     yaml(),
     EditorState.readOnly.of(disabled),
+    EditorState.transactionFilter.of((tr) => (disabled && tr.docChanged && tr.isUserEvent("input") || disabled && tr.isUserEvent("delete") ? [] : tr)),
     EditorView.editable.of(!disabled),
   ]}
   ariaLabel="Workflow YAML"
-  minHeight="28rem"
+  {minHeight}
   syntaxDiagnostics={false}
 />

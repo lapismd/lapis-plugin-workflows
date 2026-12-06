@@ -75,7 +75,7 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 ### Acceptance details
 
 - Cancel is offered only for a running attempt.
-- Approval shows the exact command text and is withdrawn when it changes.
+- Approval shows the exact command text as read-only syntax-highlighted YAML and is withdrawn when it changes.
 
 ## LPW-REQ-009 — App ownership
 

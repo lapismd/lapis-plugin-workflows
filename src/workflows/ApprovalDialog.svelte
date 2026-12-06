@@ -2,6 +2,7 @@
   import { Button } from "@lapismd/design-core/shadcn/button";
   import * as Dialog from "@lapismd/design-core/shadcn/dialog";
   import { onMount } from "svelte";
+  import WorkflowYaml from "../jj/ui/store-workflows/WorkflowYaml.svelte";
   import type { WorkflowVersion } from "../jj/controller/workflow-types";
   import type { WorkflowsPort } from "./port";
 
@@ -53,7 +54,9 @@
       </Dialog.Description>
     </Dialog.Header>
     {#if error}<p role="alert">{error}</p>{/if}
-    <pre class="source" aria-label="Workflow definition">{source}</pre>
+    <div class="source" aria-label="Workflow definition">
+      <WorkflowYaml bind:value={source} disabled minHeight="8rem" />
+    </div>
     <Dialog.Footer>
       <Button variant="outline" onclick={onClose}>Cancel</Button>
       <Button disabled={busy || !source} onclick={approve}>Approve commands</Button>
@@ -65,12 +68,9 @@
   .source {
     max-height: 18rem;
     overflow: auto;
-    margin: 0;
-    padding: 0.625rem;
-    border: 1px solid var(--ui-border, var(--border, currentColor));
-    border-radius: var(--radius, 0.375rem);
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.75rem;
-    white-space: pre-wrap;
+    min-width: 0;
+  }
+  .source :global(.cm-editor) {
+    min-height: 0;
   }
 </style>
