@@ -141,6 +141,7 @@
     height: 1rem;
   }
   .error {
+    flex: none;
     margin: 0.75rem 1rem 0;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--ui-destructive-foreground, #b91c1c);
@@ -148,6 +149,9 @@
     font-size: 0.8125rem;
   }
   .runs {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     height: 100%;
