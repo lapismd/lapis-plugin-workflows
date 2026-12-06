@@ -336,8 +336,9 @@
 .workflow-query-filter {
   display: grid;
   gap: 0.5rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border);
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 0.5rem);
   min-width: 0;
 }
 .workflow-query-filter__label {
