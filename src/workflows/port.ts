@@ -48,8 +48,11 @@ export type WorkflowEvidencePage = {
 export interface WorkflowsPort {
   list(): Promise<WorkflowSummary[]>;
   runs(workflow?: string): Promise<WorkflowRun[]>;
-  /** Starts a manual run and returns its id. */
-  run(workflow: string): Promise<string>;
+  /**
+   * Starts a manual run and returns its id. `steps` limits it to those action
+   * ids, as when re-running only the failed jobs of an earlier run.
+   */
+  run(workflow: string, options?: { steps?: string[] }): Promise<string>;
   cancel(runId: string): Promise<void>;
   /** Evidence after `after` (exclusive); resume with `next_cursor`. */
   evidence(

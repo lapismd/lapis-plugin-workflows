@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Button } from "@lapismd/design-core/shadcn/button";
   import * as Tooltip from "@lapismd/design-core/shadcn/tooltip";
+  import * as Menu from "@lapismd/design-core/shadcn/dropdown-menu";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Refresh from "@lucide/svelte/icons/refresh-cw";
   import Pin from "@lucide/svelte/icons/pin";
@@ -15,6 +17,7 @@
     pinned,
     loading,
     action,
+    canRerunFailed = false,
     disabled,
     onClose,
     onRefresh,
@@ -27,12 +30,15 @@
     pinned: boolean;
     loading: boolean;
     action?: "cancel" | "retry";
+    /** The run has failed jobs that can be re-run on their own. */
+    canRerunFailed?: boolean;
     disabled: boolean;
     onClose(): void;
     onRefresh(): void;
     onPin(): void;
-    onCommand(): void;
+    onCommand(scope?: "all" | "failed"): void;
   } = $props();
+  let rerunOpen = $state(false);
 </script>
 
 <header class="community-projects__task-detail-header">
@@ -79,26 +85,72 @@
           >{pinned ? "Follow latest" : "Pin this history"}</Tooltip.Content
         ></Tooltip.Root
       >
-      {#if action}<Tooltip.Root
+      {#if action === "retry"}<div
+          class="workflow-run-split"
+          role="group"
+          aria-label="Re-run"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            {disabled}
+            onclick={() => onCommand("all")}
+            ><Retry aria-hidden="true" />Re-run all jobs</Button
+          >
+          <Menu.Root bind:open={rerunOpen}>
+            <Menu.Trigger
+              >{#snippet child({ props })}<Button
+                  {...props}
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="More re-run options"
+                  {disabled}><ChevronDown aria-hidden="true" /></Button
+                >{/snippet}</Menu.Trigger
+            >
+            <Menu.Content align="end">
+              <Menu.Item
+                onclick={() => {
+                  rerunOpen = false;
+                  onCommand("all");
+                }}>Re-run all jobs</Menu.Item
+              >
+              <Menu.Item
+                disabled={!canRerunFailed}
+                onclick={() => {
+                  rerunOpen = false;
+                  onCommand("failed");
+                }}>Re-run failed jobs</Menu.Item
+              >
+            </Menu.Content>
+          </Menu.Root>
+        </div>{:else if action}<Tooltip.Root
           ><Tooltip.Trigger
             >{#snippet child({ props })}<Button
                 {...props}
                 variant="ghost"
-                size={action === "retry" ? "sm" : "icon-sm"}
-                aria-label={action === "retry"
-                  ? "Re-run all jobs"
-                  : "Cancel run"}
+                size="icon-sm"
+                aria-label="Cancel run"
                 {disabled}
-                onclick={onCommand}
-                >{#if action === "retry"}<Retry aria-hidden="true" />Re-run all
-                  jobs{:else}<Ban aria-hidden="true" />{/if}</Button
+                onclick={() => onCommand()}><Ban aria-hidden="true" /></Button
               >{/snippet}</Tooltip.Trigger
-          ><Tooltip.Content role="tooltip"
-            >{action === "retry"
-              ? "Re-run all jobs"
-              : "Cancel run"}</Tooltip.Content
+          ><Tooltip.Content role="tooltip">Cancel run</Tooltip.Content
           ></Tooltip.Root
         >{/if}
     </Tooltip.Provider>
   </div>
 </header>
+
+<style>
+  .workflow-run-split {
+    display: inline-flex;
+  }
+  .workflow-run-split > :global(:first-child) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .workflow-run-split > :global(:last-child) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    margin-inline-start: -1px;
+  }
+</style>

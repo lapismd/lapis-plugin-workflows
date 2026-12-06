@@ -9,6 +9,7 @@
   import { useProfileMembers } from "../../profiles/context.svelte.js";
   import StoreWorkEmpty from "../store-work/StoreWorkEmpty.svelte";
   import WorkflowRunStatus from "./WorkflowRunStatus.svelte";
+  import WorkflowVaultChip from "./WorkflowVaultChip.svelte";
   import WorkflowRunHeader from "./WorkflowRunHeader.svelte";
   import WorkflowRunSections from "./WorkflowRunSections.svelte";
   import type { WorkflowPage } from "../../controller/workflow-types.js";
@@ -52,12 +53,12 @@
     !!attempt &&
       ["completed", "failed", "cancelled", "skipped"].includes(attempt.status),
   );
-  async function command(kind: "cancel" | "retry") {
+  async function command(kind: "cancel" | "retry", scope?: "all" | "failed") {
     if (!run || !attempt) return;
     const saved = await work.submit(
       kind === "cancel"
         ? { type: "cancel", run: run.id }
-        : { type: "retry", run: run.id, expected: attempt.id },
+        : { type: "retry", run: run.id, expected: attempt.id, scope },
     );
     if (saved) {
       onChange({ at: undefined, attempt: undefined });
@@ -95,7 +96,8 @@
             ? { at: undefined, attempt: undefined }
             : { at: String(page.position) },
         )}
-      onCommand={() => command(terminal ? "retry" : "cancel")}
+      canRerunFailed={attempt.status === "failed"}
+      onCommand={(scope) => command(terminal ? "retry" : "cancel", scope)}
     />
     <div class="community-projects__task-body">
       <dl class="community-projects__task-meta">
@@ -119,8 +121,11 @@
         </div>
         <div>
           <dt><FolderGit aria-hidden="true" />Vault</dt>
-          <dd title={run.source.repository}>
-            {repositoryName(run.source.repository)}
+          <dd>
+            <WorkflowVaultChip
+              name={repositoryName(run.source.repository)}
+              uid={run.source.repository}
+            />
           </dd>
         </div>
         <div>

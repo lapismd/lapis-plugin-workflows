@@ -196,6 +196,47 @@ export const RunHistory: Story = {
   },
 };
 
+export const RerunFailedJobs: Story = {
+  args: {
+    options: { workflows: { stepDelayMs: 60, history: [...history] } },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await ready(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("tab", { name: "History" }, { timeout: 20_000 }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: "Open run Archive finished notes run-2",
+      }),
+    );
+    const details = runStatus(canvas);
+    await expect(await details.findByText("This vault")).toBeVisible();
+    await expect(
+      details.getByRole("button", { name: "Copy vault ID for This vault" }),
+    ).toBeVisible();
+    await expect(
+      await details.findByRole("button", { name: "Re-run all jobs" }),
+    ).toBeVisible();
+    await userEvent.click(
+      details.getByRole("button", { name: "More re-run options" }),
+    );
+    const menu = await screen.findByRole("menu");
+    await expect(
+      within(menu).getByRole("menuitem", { name: "Re-run all jobs" }),
+    ).toBeVisible();
+    await userEvent.click(
+      within(menu).getByRole("menuitem", { name: "Re-run failed jobs" }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Back to history" }),
+    );
+    await expect(
+      await canvas.findByText("6 runs", {}, { timeout: 10_000 }),
+    ).toBeVisible();
+  },
+};
+
 export const ApproveRunAndWatchLogs: Story = {
   args: { options: memory },
   play: async ({ canvasElement }) => {

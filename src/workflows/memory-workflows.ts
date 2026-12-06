@@ -223,7 +223,7 @@ export class MemoryWorkflows implements WorkflowsPort {
     item.run.finished_ms = this.now();
   }
 
-  run(workflow: string): Promise<string> {
+  run(workflow: string, options?: { steps?: string[] }): Promise<string> {
     const entry = this.entries().find(
       (e) => typeof e.parsed !== "string" && e.parsed.name === workflow,
     );
@@ -258,7 +258,13 @@ export class MemoryWorkflows implements WorkflowsPort {
       });
       this.finish(item, "skipped");
     } else {
-      this.script(item, parsed.actions);
+      const only = options?.steps;
+      this.script(
+        item,
+        only
+          ? parsed.actions.filter((a) => only.includes(a.id))
+          : parsed.actions,
+      );
     }
     return Promise.resolve(item.run.id);
   }

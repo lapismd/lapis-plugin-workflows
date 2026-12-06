@@ -168,4 +168,50 @@ describe("PortWorkflowTransport", () => {
     });
     expect((await transport.status("q")).status).toBe("committed");
   });
+
+  it("re-runs only the failed jobs when asked", async () => {
+    const port = new MemoryWorkflows({
+      files: {
+        ".lapis/workflows/two.yml":
+          "name: Two\non: [manual]\nactions:\n  - id: a\n    run: echo ok\n  - id: b\n    run: do fail\n",
+      },
+      stepDelayMs: 1,
+    });
+    ports.push(port);
+    const transport = new PortWorkflowTransport(port);
+    const page = await transport.page({ limit: 10 });
+    const wf = page.workflows[0]!;
+    await port.approve("Two", wf.approval!.fingerprint!);
+    const first = await port.run("Two");
+    await finish(port, first);
+    expect((await port.runs())[0]!.status).toBe("failed");
+    await transport.apply({
+      version: 1,
+      request_id: "r1",
+      command: { type: "retry", run: first, expected: first, scope: "failed" },
+    });
+    const second = (await port.runs()).find((r) => r.id !== first)!;
+    expect(second.id).not.toBe(first);
+    await finish(port, second.id);
+    const steps = (await port.evidence(second.id, 0)).evidence.flatMap((e) =>
+      e.data.kind === "step" ? [e.data.step] : [],
+    );
+    expect(new Set(steps)).toEqual(new Set(["b"]));
+  });
+
+  it("refuses to re-run failed jobs when none failed", async () => {
+    const { port, transport } = setup();
+    const page = await transport.page({ limit: 10 });
+    const ok = page.workflows.find((w) => w.definition.name === "Ok")!;
+    await port.approve("Ok", ok.approval!.fingerprint!);
+    const id = await port.run("Ok");
+    await finish(port, id);
+    await expect(
+      transport.apply({
+        version: 1,
+        request_id: "r2",
+        command: { type: "retry", run: id, expected: id, scope: "failed" },
+      }),
+    ).rejects.toThrow(/no failed jobs/i);
+  });
 });

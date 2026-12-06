@@ -108,7 +108,13 @@ export type WorkflowCommand =
     }
   | { type: "remove"; workflow: string; expected: string }
   | { type: "cancel"; run: string }
-  | { type: "retry"; run: string; expected: string };
+  | {
+      type: "retry";
+      run: string;
+      expected: string;
+      /** `failed` runs only the jobs that failed; default is all. */
+      scope?: "all" | "failed";
+    };
 export type WorkflowRequest = {
   version: 1;
   request_id: string;

@@ -74,7 +74,8 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ### Acceptance details
 
-- Cancel is offered only for a running attempt.
+- Cancel is offered only for a running attempt; a finished run offers a split Re-run button, with Re-run all jobs and Re-run failed jobs, the latter only for a failed run.
+- A run's vault shows as a chip with an icon, and a copy button for its unique id when it is known.
 - Approval shows the exact command text as compact read-only syntax-highlighted YAML with no focus highlight, stays within the viewport with its footer visible, and is withdrawn when it changes.
 
 ## LPW-REQ-009 — App ownership

@@ -6,7 +6,7 @@
   import Calendar from "@lucide/svelte/icons/calendar-days";
   import Timer from "@lucide/svelte/icons/timer";
   import GitBranch from "@lucide/svelte/icons/git-branch";
-  import FolderGit from "@lucide/svelte/icons/folder-git-2";
+  import WorkflowVaultChip from "./WorkflowVaultChip.svelte";
   import Ellipsis from "@lucide/svelte/icons/ellipsis";
   import File from "@lucide/svelte/icons/file-text";
   import List from "@lucide/svelte/icons/list-tree";
@@ -82,11 +82,9 @@
               variant="secondary"
               class="workflow-history-row__bookmark"
               ><GitBranch aria-hidden="true" />{run.source.bookmark}</Badge
-            >{:else}<Badge variant="secondary" class="workflow-history-row__bookmark"
-              ><FolderGit aria-hidden="true" />{repositoryName(
-                run.source.repository,
-              )}</Badge
-            >{/if}
+            >{:else}<WorkflowVaultChip
+              name={repositoryName(run.source.repository)}
+            />{/if}
         </div>
         <div class="workflow-history-row__time">
           <span

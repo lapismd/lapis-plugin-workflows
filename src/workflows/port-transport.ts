@@ -280,7 +280,12 @@ export class PortWorkflowTransport implements WorkflowTransport {
     if (command.type === "retry") {
       const run = (await this.port.runs()).find((r) => r.id === command.run);
       if (!run) throw new ApiError("not_found", "Run does not exist");
-      this.options.started?.(await this.port.run(run.workflow));
+      const steps =
+        command.scope === "failed" ? await this.failedSteps(run.id) : undefined;
+      if (steps && steps.length === 0)
+        throw new ApiError("invalid_request", "The run has no failed jobs");
+      const started = await this.port.run(run.workflow, { steps });
+      this.options.started?.(started);
       return { status: "committed" };
     }
     if (command.type === "put") {
@@ -291,6 +296,21 @@ export class PortWorkflowTransport implements WorkflowTransport {
       "invalid_request",
       "Removing workflows is not supported yet",
     );
+  }
+
+  /** Action ids whose last reported step status was failed. */
+  private async failedSteps(runId: string): Promise<string[]> {
+    const status = new Map<string, string>();
+    let after = 0;
+    for (;;) {
+      const page = await this.port.evidence(runId, after, 500);
+      for (const row of page.evidence)
+        if (row.data.kind === "step")
+          status.set(row.data.step, row.data.status);
+      if (page.finished || page.next_cursor === after) break;
+      after = page.next_cursor;
+    }
+    return [...status].filter(([, s]) => s === "failed").map(([id]) => id);
   }
 
   /** Flips `enabled:` in the definition text through the vault write. */
