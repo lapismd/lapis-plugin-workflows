@@ -83,10 +83,21 @@
 .workflow-history-tree__toggle:focus-visible {
   background: color-mix(in srgb, var(--foreground) 12%, var(--muted));
 }
-/* The row hovers or is selected as one unit, including its actions menu. */
-.workflow-history-tree__workflow:hover > [data-ui-component="button"],
-.workflow-history-tree__workflow:has(> [aria-current="page"])
-  > [data-ui-component="button"] {
+/* The row is one control: the surface is on the row and its buttons are clear. */
+.workflow-history-tree__workflow {
+  gap: 0;
+  border-radius: var(--radius);
+}
+.workflow-history-tree__workflow > [data-ui-component="button"] {
+  background: transparent;
+  color: inherit;
+}
+.workflow-history-tree__workflow:is(:hover, :focus-within),
+.workflow-history-tree__workflow:has(> [aria-current="page"]) {
   background: var(--accent);
   color: var(--accent-foreground);
+}
+.workflow-history-tree__workflow > [data-ui-component="button"]:last-child {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
