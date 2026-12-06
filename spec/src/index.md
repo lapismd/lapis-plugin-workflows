@@ -1,0 +1,94 @@
+# Workflows
+
+This standalone repository owns the Workflows plugin runtime ID, its view and the package-owned Workflows catalog. The workflow engine, definition schema and native port are owned elsewhere: the Rust engine in lapis-server and the host contract in Lapis Notes requirements LN-PLUG-150–162. This specification covers only what the plugin itself must do. See the [verification matrix](verification.md) for current evidence.
+
+## LPW-REQ-001 — Plugin identity
+
+**Requirement.** The package MUST expose a first-party external plugin with the stable `workflows` ID that is disabled by default.
+
+### Acceptance details
+
+- Importing the runtime exposes the plugin class, its ID and the view type.
+- The manifest declares only host modules the runtime imports, and `scripts/check-runtime-imports.mjs` enforces that.
+- The package consumes public Lapis packages through registry ranges and has no local links.
+
+## LPW-REQ-002 — Command-classified view
+
+**Requirement.** The plugin MUST register one movable view with `ViewAccess` command classification and an `open-workflows` command. The command MUST reveal an existing instance wherever it was moved, or create one. The plugin MUST NOT register duplicate palette entries.
+
+### Acceptance details
+
+- The command is classified through `ViewAccess` and not registered a second time.
+- Opening again reveals the existing leaf instead of creating another.
+
+## LPW-REQ-003 — Explicit host availability
+
+**Requirement.** When the host admits no native workflows port, the view MUST state visibly that workflows are unavailable and why. It MUST NOT schedule, spawn or evaluate anything in the renderer. Navigation and layout MUST remain usable in that state.
+
+### Acceptance details
+
+- The unavailable state names the reason and the hosts that can run workflows.
+- Section navigation still switches between Workflows and Runs.
+
+## LPW-REQ-004 — Run vocabulary
+
+**Requirement.** The plugin MUST present run states exactly as LN-PLUG-157 defines them: pending, running, cancel-requested, completed, failed, cancelled and skipped. Terminal states MUST be recognised as final. Trigger kinds MUST follow LN-PLUG-151.
+
+### Acceptance details
+
+- Every state in LN-PLUG-157 has a label and a terminal or active classification.
+- Unsupported trigger kinds are shown as unsupported, never dropped.
+
+## LPW-REQ-005 — App shell layout
+
+**Requirement.** The view MUST use the Design Core App Shell with a navigation sidebar for Workflows and Runs, a main toolbar and body, and an optional activity sidebar. The shell MUST stay usable at narrow widths. Component paint MUST use native CSS and public Design Core tokens, not Tailwind utilities.
+
+### Acceptance details
+
+- The shell exposes labelled navigation and a single main landmark inside the workspace.
+- The activity sidebar is closed by default and reachable by its toggle.
+
+## LPW-REQ-006 — Definition editing
+
+**Requirement.** Definitions MUST be edited through Form and YAML views over files in `.lapis/workflows/`. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
+
+### Acceptance details
+
+- A write against a changed file reports a conflict and keeps the user's edit.
+- Fields the form does not model survive a round trip.
+
+## LPW-REQ-007 — Run and log presentation
+
+**Requirement.** Runs MUST list with status, trigger, duration and attempt. Run detail MUST show ordered steps with incremental logs read from the evidence cursor, preserving ANSI colour and secret redaction supplied by the engine. The view MUST NOT refetch evidence it already holds.
+
+### Acceptance details
+
+- Appended evidence rows extend the visible log without duplicating earlier rows.
+- Logs keep their order across polling and reconnects.
+
+## LPW-REQ-008 — Controls
+
+**Requirement.** Users MUST be able to run now, cancel a running attempt, re-run, enable or disable a workflow and approve its exact commands. Control failures MUST remain visible and MUST NOT be retried automatically. Commands MUST NOT run before approval.
+
+### Acceptance details
+
+- Cancel is offered only for a running attempt.
+- Approval shows the exact command text and is withdrawn when it changes.
+
+## LPW-REQ-009 — App ownership
+
+**Requirement.** The plugin MUST receive its App explicitly or derive it from its owning workspace leaf. Runtime and story code MUST NOT read or assign `globalThis.app`, and `pnpm check:app-ownership` MUST enforce that.
+
+### Acceptance details
+
+- The audit fails on `globalThis.app` in source and stories.
+- Stories reach the App through the mounted root, not ambient state.
+
+## LPW-REQ-010 — Package qualification
+
+**Requirement.** The package MUST build a single ES module and stylesheet with only manifest-declared host imports. It MUST pass publint, and its Storybook interactions MUST pass accessibility checks. Visual baselines MUST stay pending human approval.
+
+### Acceptance details
+
+- `pnpm build` emits `dist/index.js` and `dist/styles.css` only.
+- Storybook interaction tests pass axe with `a11y.test` set to `error`.

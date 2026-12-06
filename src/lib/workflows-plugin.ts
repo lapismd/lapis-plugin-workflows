@@ -1,0 +1,62 @@
+import { Plugin, type App, type PluginManifest } from "@lapis-notes/api";
+import {
+  UNAVAILABLE_ON_HOST,
+  type WorkflowsAvailability,
+} from "../workflows/model";
+import { WORKFLOWS_VIEW_TYPE, WorkflowsView } from "./workflows-view";
+
+export const WORKFLOWS_PLUGIN_ID = "workflows";
+
+const MANIFEST: PluginManifest = {
+  id: WORKFLOWS_PLUGIN_ID,
+  name: "Workflows",
+  version: "0.1.0",
+  minAppVersion: "0.0.1",
+  description:
+    "Declarative vault workflows: triggers, executors, runs and logs.",
+  author: "Lapis Notes",
+};
+
+export class WorkflowsPlugin extends Plugin {
+  constructor(app: App, manifest: PluginManifest = MANIFEST) {
+    super(app, manifest);
+  }
+
+  /** No native workflows port exists yet, so every host reports unavailable. */
+  availability(): WorkflowsAvailability {
+    return UNAVAILABLE_ON_HOST;
+  }
+
+  onload(): void {
+    this.registerView(
+      WORKFLOWS_VIEW_TYPE,
+      (leaf) => new WorkflowsView(leaf, () => this.availability()),
+      {
+        kind: "command",
+        command: {
+          id: "open-workflows",
+          name: "Open workflows",
+          callback: () => void this.openWorkflows(),
+        },
+      },
+    );
+    this.addRibbonIcon(
+      "workflow",
+      "Open Workflows",
+      () => void this.openWorkflows(),
+    );
+  }
+
+  /** Reveals an existing instance wherever it was moved, else opens one. */
+  async openWorkflows(): Promise<void> {
+    const leaf =
+      this.app.workspace.getLeavesOfType(WORKFLOWS_VIEW_TYPE)[0] ??
+      this.app.workspace.getLeaf();
+    if (leaf.view.getViewType() !== WORKFLOWS_VIEW_TYPE)
+      await leaf.setViewState({ type: WORKFLOWS_VIEW_TYPE, active: true });
+    this.app.workspace.activeLeaf = leaf;
+    await this.app.workspace.revealLeaf(leaf);
+  }
+}
+
+export default WorkflowsPlugin;
