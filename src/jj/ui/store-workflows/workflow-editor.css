@@ -11,6 +11,11 @@
 .workflow-editor--yaml {
   grid-template-columns: minmax(0, 1fr);
 }
+/* The YAML view fills the body; its frame sits inside a small margin. */
+.workflow-editor--yaml {
+  padding: 0;
+  gap: 0;
+}
 .workflow-inspector {
   display: flex;
   flex-direction: column;
@@ -118,7 +123,33 @@
   min-height: 0;
   overflow: auto;
   display: grid;
-  padding: 1.5rem;
+  padding: 0.75rem;
+}
+.workflow-yaml
+  :is(
+    .cvstudio-code-editor,
+    .mira-code-editor,
+    .mira-code-editor__host,
+    .cm-editor
+  ) {
+  block-size: 100%;
+  min-block-size: 100%;
+}
+/* The frame stays as it is while editing: no focus ring or border change. */
+.workflow-yaml .mira-code-editor {
+  --mira-code-editor-focus-ring: transparent;
+}
+.workflow-yaml
+  :is(
+    .mira-code-editor,
+    .mira-code-editor__host,
+    .cm-editor,
+    .cm-content,
+    .cm-scroller
+  ):is(:focus, :focus-within, :focus-visible, .cm-focused) {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--mira-code-editor-border);
 }
 .workflow-yaml textarea {
   width: 100%;
