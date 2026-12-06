@@ -41,16 +41,16 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ## LPW-REQ-005 — App shell layout
 
-**Requirement.** The view MUST use the Design Core App Shell with a navigation sidebar for Workflows and Runs, a main toolbar and body, and an optional activity sidebar. The shell MUST stay usable at narrow widths. Component paint MUST use native CSS and public Design Core tokens, not Tailwind utilities.
+**Requirement.** The view MUST use the Design Core App Shell body with the jj-store workflow layout: Workflows and History tabs, an overview card grid, and a history region with a workflow tree, resize handle and run list. It MUST NOT use a column canvas. The shell MUST fit its host and stay usable at narrow widths.
 
 ### Acceptance details
 
-- The shell exposes labelled navigation and a single main landmark inside the workspace.
-- The activity sidebar is closed by default and reachable by its toggle.
+- The Workflows tab shows one card per definition and a create card.
+- The History tab shows the workflow tree beside the run list and a full-body run detail.
 
 ## LPW-REQ-006 — Definition editing
 
-**Requirement.** Definitions MUST be edited through Form and YAML views over files in `.lapis/workflows/`. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
+**Requirement.** Definitions MUST be edited as YAML in the Design Core code editor, inside the jj-store editor dialog, over files in `.lapis/workflows/`. A Form view is not yet provided. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
 
 ### Acceptance details
 

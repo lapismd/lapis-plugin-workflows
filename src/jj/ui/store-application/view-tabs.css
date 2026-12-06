@@ -1,0 +1,169 @@
+.store-application__tabs {
+  z-index: 3;
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  min-width: 0;
+  box-sizing: border-box;
+  flex: none;
+  align-items: center;
+  padding: 0.55rem var(--store-view-tabs-padding-inline-end, 1rem);
+  padding-inline-start: 0.5rem;
+  background: color-mix(in srgb, var(--background) 96%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.store-application__tab-root {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  flex-direction: row;
+  gap: 0.4rem;
+}
+
+.store-application__tabs [data-slot="tabs-list"],
+.store-application__tab-list {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  overflow: hidden;
+  gap: 0.4rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.store-application__tabs[data-presentation="pill"] [data-slot="tabs-trigger"],
+.store-application__tabs[data-presentation="pill"]
+  .store-application__tab-trigger,
+.store-application__tabs[data-presentation="pill"]
+  .store-application__tab-more[data-ui-component="button"] {
+  min-height: 1.8rem;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, var(--muted) 38%, transparent);
+  box-shadow: none;
+  font-size: var(--community-text-secondary);
+  font-weight: 500;
+}
+
+.store-application__tabs[data-presentation="pill"]
+  [data-slot="tabs-trigger"][data-state="active"],
+.store-application__tabs[data-presentation="pill"]
+  .store-application__tab-trigger[data-state="active"],
+.store-application__tabs[data-presentation="pill"]
+  .store-application__tab-more[data-selected] {
+  color: var(--foreground);
+  background: var(--muted);
+  box-shadow: none;
+}
+
+.store-application__tabs[data-presentation="pill"]
+  [data-slot="tabs-trigger"]:hover:not(:disabled),
+.store-application__tabs[data-presentation="pill"]
+  .store-application__tab-more:hover:not(:disabled) {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--muted) 72%, transparent);
+}
+
+.store-application__tab-space {
+  display: flex;
+  flex: 1;
+  min-width: var(--store-view-tabs-min-width, 0);
+  align-items: center;
+  gap: 0.4rem;
+}
+.store-application__tab-more {
+  flex: none;
+}
+
+.store-application__tab-list[data-empty] {
+  display: none;
+}
+
+/* Measure natural control widths without replacing the active tabs or menu. */
+.store-application__tab-measure {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.store-application__tab-probes {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: max-content;
+  gap: 0.4rem;
+}
+
+/* Repository secondary navigation: application-owned styling of public tab states. */
+.store-application__tabs[data-presentation="line"] {
+  padding-inline: 1rem;
+  padding-block: 0;
+  min-height: 2.75rem;
+  backdrop-filter: none;
+}
+.store-application__tabs[data-presentation="line"]
+  .store-application__tab-list {
+  overflow: visible;
+  align-self: stretch;
+  align-items: stretch;
+}
+.store-application__tabs[data-presentation="line"]
+  .store-application__tab-space {
+  overflow: visible;
+  padding-block: 0.25rem 0.5rem;
+  border-block-end: 1px solid var(--border);
+}
+.store-application__tabs[data-presentation="line"]
+  .store-application__tab-more[data-selected] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.store-application__tabs[data-presentation="line"]
+  :is(.store-application__tab-trigger, .store-application__tab-more) {
+  position: relative;
+  align-self: stretch;
+  flex: none;
+  border: 0;
+  height: auto;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.store-application__tabs[data-presentation="line"]
+  :is(.store-application__tab-trigger, .store-application__tab-more)::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  /* Span the list's bottom padding and cover its one-pixel divider. */
+  bottom: calc(-0.5rem - 1px);
+  height: 3px;
+  background: var(--primary);
+  opacity: 0;
+}
+.store-application__tabs[data-presentation="line"]
+  .store-application__tab-trigger[data-state="active"] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.store-application__tabs[data-presentation="line"]
+  .store-application__tab-trigger[data-state="active"]::after,
+.store-application__tabs[data-presentation="line"]
+  .store-application__tab-more[data-selected]::after {
+  opacity: 1;
+}
+
+.store-application__tabs[data-presentation="line"] [data-state="active"] svg {
+  color: var(--primary);
+}

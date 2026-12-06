@@ -1,117 +1,117 @@
 <script lang="ts">
+  // Adapted from jj-store's WorkflowEditor: the same dialog frame, canvas and
+  // footer around the design-core code editor. The Form tab is not carried
+  // over because its trigger and action pickers model jj-store's agent and
+  // conversation schema; Lapis definitions are edited as YAML.
+  import { onMount } from "svelte";
+  import * as Dialog from "@lapismd/design-core/shadcn/dialog";
+  import { DialogFrame } from "@lapismd/design-core/forms/dialog";
   import { Button } from "@lapismd/design-core/shadcn/button";
-  import { X } from "@lucide/svelte";
-  import type { WorkflowsController } from "./controller.svelte";
+  import WorkflowYaml from "../jj/ui/store-workflows/WorkflowYaml.svelte";
+  import "../jj/ui/store-workflows/workflow-editor.css";
+  import type { WorkflowsPort } from "./port";
 
-  let { controller }: { controller: WorkflowsController } = $props();
-  const editing = $derived(controller.editing);
-  const dirty = $derived(editing ? editing.text !== editing.original : false);
+  let {
+    port,
+    path,
+    onClose,
+  }: {
+    port: WorkflowsPort;
+    /** Definition to edit; null starts a new workflow file. */
+    path: string | null;
+    onClose(): void;
+  } = $props();
+
+  let target = $state("");
+  let original = $state("");
+  let text = $state("");
+  let ready = $state(false);
+  let saving = $state(false);
+  let error = $state("");
+  const dirty = $derived(text !== original);
+
+  onMount(async () => {
+    try {
+      if (path) {
+        target = path;
+        original = text = await port.readSource(path);
+      } else {
+        const taken = new Set((await port.list()).map((w) => w.path));
+        let n = 1;
+        while (taken.has(`.lapis/workflows/workflow-${n}.yml`)) n++;
+        target = `.lapis/workflows/workflow-${n}.yml`;
+        text = `name: Workflow ${n}\non: [manual]\nactions:\n  - id: step\n    run: echo hello\n`;
+      }
+      ready = true;
+    } catch (cause) {
+      error =
+        cause instanceof Error ? cause.message : "Could not read the workflow";
+    }
+  });
+
+  async function save() {
+    saving = true;
+    error = "";
+    try {
+      await port.writeSource(target, text);
+      onClose();
+    } catch (cause) {
+      error =
+        cause instanceof Error ? cause.message : "Could not save the workflow";
+      saving = false;
+    }
+  }
 </script>
 
-{#if editing}
-  <section class="editor" aria-label={`Edit ${editing.name}`}>
-    <header>
-      <h2>{editing.name}</h2>
-      <code>{editing.path}</code>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-label="Close editor"
-        onclick={() => controller.closeEditor()}
-      >
-        <X aria-hidden="true" />
-      </Button>
-    </header>
-    <label class="field">
-      <span class="label">YAML definition</span>
-      <textarea
-        spellcheck="false"
-        value={editing.text}
-        oninput={(e) => {
-          if (controller.editing)
-            controller.editing.text = e.currentTarget.value;
-        }}
-      ></textarea>
-    </label>
-    <p class="note">
-      Changing a command withdraws its approval; approve it again from the list
-      before it runs.
-    </p>
-    <footer>
-      <Button
-        size="sm"
-        disabled={!dirty || editing.saving}
-        onclick={() => controller.save()}
-      >
-        {editing.saving ? "Saving…" : "Save"}
-      </Button>
-      <Button size="sm" variant="outline" onclick={() => controller.closeEditor()}>
-        Cancel
-      </Button>
-    </footer>
-  </section>
-{/if}
+<Dialog.Root
+  open
+  onOpenChange={(open) => {
+    if (!open && !saving) onClose();
+  }}
+>
+  <DialogFrame
+    size="wide"
+    surface="inset"
+    class="workflow-editor-dialog"
+    bodyPadding="none"
+    title={path ? "Edit workflow" : "Create workflow"}
+    description={target || "Edit the workflow definition."}
+    busy={saving}
+    style="width:min(72rem,calc(100vw - 2rem));height:88vh;max-height:88vh;"
+  >
+    <div class="workflow-editor workflow-editor--yaml">
+      <div class="workflow-canvas">
+        {#if error}<p class="workflow-editor-error" role="alert">{error}</p>{/if}
+        <div class="workflow-yaml">
+          <WorkflowYaml bind:value={text} disabled={!ready || saving} />
+        </div>
+      </div>
+    </div>
+    {#snippet footer()}<div class="workflow-editor-footer">
+        <p class="workflow-editor-note">
+          Changing a command withdraws its approval.
+        </p>
+        <div>
+          <Button variant="outline" disabled={saving} onclick={onClose}
+            >Cancel</Button
+          ><Button disabled={!ready || !dirty || saving} onclick={save}
+            >{saving ? "Saving…" : "Save workflow"}</Button
+          >
+        </div>
+      </div>{/snippet}
+  </DialogFrame>
+</Dialog.Root>
 
 <style>
-  .editor {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    gap: 0.5rem;
-    padding: 1rem;
-    height: 100%;
-    min-height: 0;
-    box-sizing: border-box;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  h2 {
+  .workflow-editor-error {
     margin: 0;
-    font-size: 0.9375rem;
-  }
-  header code {
-    flex: 1;
-    font-size: 0.75rem;
-    opacity: 0.7;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .field {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 0.25rem;
-    min-height: 0;
-  }
-  .label {
-    font-size: 0.75rem;
-    opacity: 0.8;
-  }
-  textarea {
-    resize: none;
-    min-height: 12rem;
-    padding: 0.625rem;
-    border: 1px solid var(--ui-border, var(--border, currentColor));
-    border-radius: var(--radius, 0.375rem);
-    background: transparent;
-    color: inherit;
-    font-family: var(--font-mono, ui-monospace, monospace);
+    padding: 0.5rem 1.5rem 0;
     font-size: 0.8125rem;
-    line-height: 1.5;
-    tab-size: 2;
+    color: var(--ui-destructive-foreground, #b91c1c);
   }
-  textarea:focus-visible {
-    outline: 2px solid var(--ui-ring, var(--ring, currentColor));
-    outline-offset: 1px;
-  }
-  .note {
+  .workflow-editor-note {
     margin: 0;
     font-size: 0.75rem;
     opacity: 0.7;
-  }
-  footer {
-    display: flex;
-    gap: 0.5rem;
   }
 </style>

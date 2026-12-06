@@ -95,5 +95,9 @@
   },
   "sideEffects": [
     "**/*.css"
-  ]
+  ],
+  "dependencies": {
+    "@codemirror/lang-yaml": "^6.1.3",
+    "ansi_up": "6.0.6"
+  }
 }
