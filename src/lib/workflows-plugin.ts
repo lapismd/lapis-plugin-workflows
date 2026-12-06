@@ -3,6 +3,7 @@ import {
   UNAVAILABLE_ON_HOST,
   type WorkflowsAvailability,
 } from "../workflows/model";
+import type { WorkflowsPort } from "../workflows/port";
 import { WORKFLOWS_VIEW_TYPE, WorkflowsView } from "./workflows-view";
 
 export const WORKFLOWS_PLUGIN_ID = "workflows";
@@ -22,15 +23,25 @@ export class WorkflowsPlugin extends Plugin {
     super(app, manifest);
   }
 
-  /** No native workflows port exists yet, so every host reports unavailable. */
+  private port: WorkflowsPort | null = null;
+
+  /**
+   * Host wiring supplies the workflows port: an in-memory adapter in previews,
+   * the native adapter once a host admits one. Without a port the view reports
+   * workflows unavailable. Views opened afterwards use the new port.
+   */
+  setPort(port: WorkflowsPort | null): void {
+    this.port = port;
+  }
+
   availability(): WorkflowsAvailability {
-    return UNAVAILABLE_ON_HOST;
+    return this.port ? { available: true } : UNAVAILABLE_ON_HOST;
   }
 
   onload(): void {
     this.registerView(
       WORKFLOWS_VIEW_TYPE,
-      (leaf) => new WorkflowsView(leaf, () => this.availability()),
+      (leaf) => new WorkflowsView(leaf, () => this.port),
       {
         kind: "command",
         command: {

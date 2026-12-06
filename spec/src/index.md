@@ -92,3 +92,13 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 - `pnpm build` emits `dist/index.js` and `dist/styles.css` only.
 - Storybook interaction tests pass axe with `a11y.test` set to `error`.
+
+## LPW-REQ-011 — Workflows port boundary
+
+**Requirement.** The UI MUST depend only on the `WorkflowsPort` contract, whose shapes mirror the native protocol. A host MUST supply the adapter through the plugin; an in-memory adapter MAY back previews and tests. The renderer MUST NOT parse, fingerprint or execute workflows outside such an adapter.
+
+### Acceptance details
+
+- Replacing the in-memory adapter with another port implementation requires no view change.
+- The in-memory adapter enforces approval, fingerprint conflicts, concurrency and cursor semantics like the native service.
+- A plugin with no port reports workflows unavailable.

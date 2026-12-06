@@ -4,7 +4,8 @@ import {
   MemoryAppDatabase,
   MemoryVaultAdapter,
 } from "@lapis-notes/api";
-import { WorkflowsPlugin } from "../../lib";
+import { MemoryWorkflows, WorkflowsPlugin } from "../../lib";
+import type { MemoryWorkflowsOptions } from "../../lib";
 import { previewFiles } from "../fixtures";
 
 const leaf = (
@@ -63,11 +64,16 @@ export type ShellOptions = {
   files?: Record<string, string>;
   /** Start with the plugin disabled so a story can enable it. */
   enabled?: boolean;
+  /**
+   * Wire an in-memory workflows adapter over the vault's definition files.
+   * Omit it to preview a host with no workflows port.
+   */
+  workflows?: Omit<MemoryWorkflowsOptions, "files"> | true;
 };
 
 /** Boots a real App over an in-memory vault with the Workflows plugin. */
 export async function bootWorkflowsShell(options: ShellOptions = {}) {
-  const { files = {}, enabled = true } = options;
+  const { files = {}, enabled = true, workflows } = options;
   const id = "workflows-shell-" + crypto.randomUUID();
   const app = new App({
     version: "0.0.1-story",
@@ -102,12 +108,30 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
     communityPlugins: "disabled",
     optionalCorePlugins: "configured",
   });
+  let adapter: MemoryWorkflows | null = null;
+  if (workflows) {
+    const plugin = app.plugins.plugins.get("workflows");
+    if (plugin instanceof WorkflowsPlugin) {
+      const definitions = Object.fromEntries(
+        Object.entries({ ...previewFiles(), ...files }).filter(([path]) =>
+          path.startsWith(".lapis/workflows/"),
+        ),
+      );
+      adapter = new MemoryWorkflows({
+        ...(workflows === true ? {} : workflows),
+        files: definitions,
+      });
+      plugin.setPort(adapter);
+    }
+  }
   const stopWatchingMetadata = app.metadataTypeManager.trackChanges();
   await app.metadataCache.load();
   await app.workspace.loadLayout();
   return {
     app,
+    workflows: adapter,
     dispose: async () => {
+      adapter?.dispose();
       stopWatchingMetadata();
       for (const plugin of [...app.plugins.corePlugins].reverse())
         await plugin.disable().catch(() => undefined);

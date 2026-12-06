@@ -9,6 +9,8 @@ export default defineConfig({
   test: {
     projects: [
       {
+        extends: true,
+        plugins: [svelte({ preprocess: vitePreprocess() })],
         test: {
           name: "unit",
           environment: "node",

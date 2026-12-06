@@ -30,7 +30,10 @@ export type TriggerKind = (typeof TRIGGER_KINDS)[number];
 export type WorkflowsAvailability =
   { available: true } | { available: false; reason: string };
 
-export const UNAVAILABLE_ON_HOST: WorkflowsAvailability = {
+export const UNAVAILABLE_ON_HOST: Extract<
+  WorkflowsAvailability,
+  { available: false }
+> = {
   available: false,
   reason:
     "This host does not run workflows. Open this vault in Lapis Server or Desktop to run them.",

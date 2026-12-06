@@ -1,6 +1,6 @@
 import { View, type WorkspaceLeaf } from "@lapis-notes/api";
 import { mount, unmount } from "svelte";
-import type { WorkflowsAvailability } from "../workflows/model";
+import type { WorkflowsPort } from "../workflows/port";
 import WorkflowsShell from "../workflows/WorkflowsShell.svelte";
 
 export const WORKFLOWS_VIEW_TYPE = "workflows";
@@ -10,7 +10,7 @@ export class WorkflowsView extends View {
 
   constructor(
     leaf: WorkspaceLeaf,
-    private readonly availability: () => WorkflowsAvailability,
+    private readonly port: () => WorkflowsPort | null,
   ) {
     super(leaf);
   }
@@ -40,7 +40,7 @@ export class WorkflowsView extends View {
     });
     this.component = mount(WorkflowsShell, {
       target: this.containerEl,
-      props: { availability: this.availability() },
+      props: { port: this.port() },
     }) as Record<string, unknown>;
   }
 
