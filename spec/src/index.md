@@ -46,7 +46,7 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 ### Acceptance details
 
 - The Workflows tab shows one card per definition and a create card; selecting anywhere on a card opens it, its switch, menu and approval chip keep their own action, and a card shows a pointer and a hover state.
-- The History tab shows the workflow tree beside the run list with only the Trigger and Status filters, compact rows with a vault chip, and a full-body run detail, with tab controls where the Workflows tab's sit.
+- The History tab shows the workflow tree beside the run list with only the Trigger and Status filters, compact rows with a vault chip and date and duration text centred on their icons, and a full-body run detail, with tab controls where the Workflows tab's sit.
 
 ## LPW-REQ-006 — Definition editing
 
