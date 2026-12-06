@@ -1,5 +1,7 @@
 <script lang="ts">
   import { AppShell, AppShellController } from "@lapismd/design-core/shell";
+  import * as Empty from "@lapismd/design-core/shadcn/empty";
+  import WorkflowIcon from "@lucide/svelte/icons/workflow";
   import { untrack } from "svelte";
   import DefinitionEditor from "./DefinitionEditor.svelte";
   import { UNAVAILABLE_ON_HOST } from "./model";
@@ -42,8 +44,17 @@
       <AppShell.Body element="section" layout="regions">
         {#if !bound}
           <div class="unavailable" role="status">
-            <strong>Workflows are unavailable</strong>
-            <p>{UNAVAILABLE_ON_HOST.reason}</p>
+            <Empty.Root>
+              <Empty.Header>
+                <Empty.Media variant="icon"
+                  ><WorkflowIcon aria-hidden="true" /></Empty.Media
+                >
+                <Empty.Title>Workflows are unavailable</Empty.Title>
+                <Empty.Description
+                  >{UNAVAILABLE_ON_HOST.reason}</Empty.Description
+                >
+              </Empty.Header>
+            </Empty.Root>
           </div>
         {:else}
           <WorkflowsPage port={bound} onEdit={(path) => (editing = path)} />
@@ -75,10 +86,5 @@
     margin: 2rem auto;
     max-width: 28rem;
     padding: 0 1rem;
-    text-align: center;
-  }
-  .unavailable p {
-    margin: 0.5rem 0 0;
-    opacity: 0.75;
   }
 </style>
