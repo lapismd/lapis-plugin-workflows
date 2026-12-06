@@ -170,7 +170,7 @@ function triggerNode(t: FormTrigger): unknown {
 /** Writes the form model into `base`, keeping everything the form does not own. */
 export function writeDefinition(def: FormDefinition, base = ""): string {
   // A new file starts from block-style keys so it stays readable.
-  const doc = document(base.trim() ? base : 'name: x\n');
+  const doc = document(base.trim() ? base : "name: x\n");
   doc.set("name", def.name);
   if (def.enabled) doc.delete("enabled");
   else doc.set("enabled", false);

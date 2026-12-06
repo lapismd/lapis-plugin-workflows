@@ -6,8 +6,8 @@
   import Search from "@lucide/svelte/icons/search";
   import TextCursor from "@lucide/svelte/icons/text-cursor-input";
   import Terminal from "@lucide/svelte/icons/terminal";
-  import StoreNumericSettingRow from "../store-settings/StoreNumericSettingRow.svelte";
-  import { secondsUnits } from "../store-settings/numeric-setting.js";
+  import { QuantityInput, secondsUnits } from "@lapismd/design-core/forms";
+  import Timer from "@lucide/svelte/icons/timer";
   import Trash from "@lucide/svelte/icons/trash-2";
   import X from "@lucide/svelte/icons/x";
   import { Button } from "@lapismd/design-core/shadcn/button";
@@ -187,22 +187,28 @@
             {disabled}
           /></Field.Field
         >
-        <StoreNumericSettingRow
-          id={`${id}-timeout`}
-          label="Timeout"
-          description="Maximum time for this action."
-          value={String(action.timeout_seconds ?? 300)}
-          units={secondsUnits}
-          min={1}
-          max={86400}
-          defaultValue={300}
-          slider
-          sliderMax={3600}
-          sliderStep={30}
-          density="compact"
-          {disabled}
-          onValueChange={(value) => (action.timeout_seconds = Number(value))}
-        />
+        <Field.Field orientation="horizontal" class="store-settings__option-row"
+          ><Field.Content
+            ><Field.Label for={`${id}-timeout`}
+              ><StoreSettingsIcon Icon={Timer} />Timeout</Field.Label
+            ><Field.Description>Maximum time for this action.</Field.Description
+            ></Field.Content
+          ><QuantityInput
+            id={`${id}-timeout`}
+            label="Timeout"
+            value={String(action.timeout_seconds ?? 300)}
+            units={secondsUnits}
+            min={1}
+            max={86400}
+            defaultValue={300}
+            slider
+            sliderMax={3600}
+            density="compact"
+            layout="control"
+            {disabled}
+            onValueChange={(value) => (action.timeout_seconds = Number(value))}
+          /></Field.Field
+        >
       {/if}
     </Field.Group>
   </div>

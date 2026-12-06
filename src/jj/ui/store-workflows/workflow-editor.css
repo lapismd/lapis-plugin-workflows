@@ -251,12 +251,3 @@
 .workflow-inspector .store-settings-icon {
   background: color-mix(in oklab, var(--foreground) 9%, var(--background));
 }
-.workflow-inspector .store-numeric-setting__input {
-  background: var(--background);
-}
-.workflow-inspector .store-numeric-setting__unit[data-slot] {
-  background: var(--background);
-}
-.workflow-inspector .store-numeric-setting [data-slot="field-description"] {
-  padding-left: 0;
-}
