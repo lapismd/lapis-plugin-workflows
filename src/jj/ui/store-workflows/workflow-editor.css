@@ -111,6 +111,9 @@
   gap: 0.5rem;
 }
 .workflow-yaml {
+  /* Edge to edge: the editor theme otherwise centres a readable line width. */
+  --file-line-width: 100%;
+  --file-margins-x: 1rem;
   flex: 1;
   min-height: 0;
   overflow: auto;
