@@ -339,6 +339,7 @@
   padding: 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 0.5rem);
+  background: var(--background);
   min-width: 0;
 }
 .workflow-query-filter__label {
