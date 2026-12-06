@@ -50,11 +50,12 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ## LPW-REQ-006 — Definition editing
 
-**Requirement.** Definitions MUST be edited as YAML in the Design Core code editor, inside the jj-store editor dialog, over files in `.lapis/workflows/`. A Form view is not yet provided. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
+**Requirement.** Definitions MUST be edited through Form and YAML views of the jj-store editor dialog, with YAML in the Design Core code editor, over files in `.lapis/workflows/`. Form edits MUST be applied to the existing document so unmodelled fields survive. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
 
 ### Acceptance details
 
-- A write against a changed file reports a conflict and keeps the user's edit.
+- Saving invalid YAML is refused with a visible error and keeps the user's text.
+- Notices appear in the footer of the shell body and informational ones clear themselves.
 - Fields the form does not model survive a round trip.
 
 ## LPW-REQ-007 — Run and log presentation

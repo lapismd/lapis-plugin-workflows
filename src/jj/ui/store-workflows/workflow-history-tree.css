@@ -83,3 +83,10 @@
 .workflow-history-tree__toggle:focus-visible {
   background: color-mix(in srgb, var(--foreground) 12%, var(--muted));
 }
+/* The row hovers or is selected as one unit, including its actions menu. */
+.workflow-history-tree__workflow:hover > [data-ui-component="button"],
+.workflow-history-tree__workflow:has(> [aria-current="page"])
+  > [data-ui-component="button"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}

@@ -162,11 +162,12 @@ export const CancelRunningRun: Story = {
   },
 };
 
-export const EditAndSave: Story = {
+export const EditKeepsInvalidYamlUnsaved: Story = {
   args: { options: memory },
   play: async ({ canvasElement }) => {
     const canvas = await ready(canvasElement);
     await pick(canvas, "Archive finished notes", "Edit workflow");
+    await userEvent.click(await screen.findByRole("tab", { name: "YAML" }));
     const editor = await screen.findByRole("textbox", {
       name: "Workflow YAML",
     });
@@ -175,13 +176,38 @@ export const EditAndSave: Story = {
     await userEvent.click(
       await screen.findByRole("button", { name: "Save workflow" }),
     );
+    await expect(await screen.findByRole("alert")).toBeVisible();
+    await expect(screen.getByRole("dialog")).toBeVisible();
+    await expect(
+      await canvas.findByRole("article", {
+        name: "Archive finished notes",
+      }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+export const CreateWorkflow: Story = {
+  args: { options: memory },
+  play: async ({ canvasElement }) => {
+    const canvas = await ready(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /Create workflow/ }),
+    );
+    await expect(
+      await screen.findByRole("complementary", { name: "Workflow inspector" }),
+    ).toBeInTheDocument();
+    const save = await screen.findByRole("button", { name: "Save workflow" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await userEvent.click(save);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
       timeout: 10_000,
     });
     await expect(
-      await canvas.findByText(
-        "Definition needs a name",
-        {},
+      await canvas.findByRole(
+        "article",
+        { name: "Workflow 1" },
         { timeout: 10_000 },
       ),
     ).toBeVisible();

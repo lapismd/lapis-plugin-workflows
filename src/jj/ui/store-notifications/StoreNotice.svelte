@@ -17,9 +17,18 @@
     action?: { id: string; label: string; run: () => void | Promise<unknown> };
     scope?: string;
   } = $props();
+  // Informational notices clear themselves; errors stay until dismissed.
+  let dismissed = $state(false);
+  $effect(() => {
+    void message;
+    dismissed = false;
+    if (severity !== "info" || !message) return;
+    const timer = setTimeout(() => (dismissed = true), 5000);
+    return () => clearTimeout(timer);
+  });
 </script>
 
-{#if message && !pending}
+{#if message && !pending && !dismissed}
   <div
     class="workflow-notice"
     data-severity={severity ?? "error"}
@@ -39,14 +48,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin: 0.5rem 1rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--destructive, #dc2626);
-    border-radius: var(--radius, 0.375rem);
+    margin: 0;
+    padding: 0.375rem 1rem;
+    border: 0;
+    color: var(--ui-destructive-foreground, #b91c1c);
     font-size: 0.8125rem;
   }
   .workflow-notice[data-severity="info"] {
-    border-color: var(--ui-border, var(--border, currentColor));
     color: inherit;
   }
   button {

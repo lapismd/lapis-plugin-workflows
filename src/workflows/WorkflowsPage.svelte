@@ -109,13 +109,12 @@
   });
 </script>
 
+<div class="workflows-page">
 <section
   class="store-workflows community-projects"
   aria-label="Workflows"
   data-run-detail={selection.run ? "" : undefined}
 >
-  <WorkflowFeedback {owners} />
-  {#if error}<p class="workflow-error" role="alert">{error}</p>{/if}
   {#if !selection.run && selection.tab !== "history"}<WorkflowNavigation
       {selection}
       onChange={navigate}
@@ -143,6 +142,11 @@
     />
     <WorkflowCatalogMore {owners} repositoryName={() => "This vault"} />{/if}
 </section>
+<footer class="workflows-footer" aria-label="Workflow notices">
+  <WorkflowFeedback {owners} />
+  {#if error}<p class="workflow-error" role="alert">{error}</p>{/if}
+</footer>
+</div>
 {#if reviewing}<ApprovalDialog
     {port}
     summary={reviewing.workflow}
@@ -154,8 +158,31 @@
   />{/if}
 
 <style>
+  .workflows-page {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+  }
+  .workflows-page > :global(.store-workflows) {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+  }
+  /* Notices live in the footer of the shell body, not above the content. */
+  .workflows-footer {
+    flex: none;
+    border-top: 1px solid var(--ui-border, var(--border, currentColor));
+  }
+  .workflows-footer:empty {
+    display: none;
+  }
   .workflow-error {
-    margin: 0.5rem 1rem 0;
+    margin: 0;
+    padding: 0.375rem 1rem;
     font-size: 0.8125rem;
     color: var(--ui-destructive-foreground, #b91c1c);
   }
