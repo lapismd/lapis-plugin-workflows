@@ -57,7 +57,7 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - Saving invalid YAML is refused with a visible error and keeps the user's text.
 - Step timeouts use the Design Core quantity input, and the YAML view fills the editor body inside a small margin, framed with no focus ring, and no centred reading column.
 - Notices appear in the footer of the shell body and informational ones clear themselves.
-- Fields the form does not model survive a round trip.
+- Fields the form does not model survive a round trip, and a step's command is edited in the Design Core code editor with shell highlighting.
 
 ## LPW-REQ-007 — Run and log presentation
 

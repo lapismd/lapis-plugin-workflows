@@ -12,7 +12,7 @@
   import X from "@lucide/svelte/icons/x";
   import { Button } from "@lapismd/design-core/shadcn/button";
   import { Input } from "@lapismd/design-core/shadcn/input";
-  import { Textarea } from "@lapismd/design-core/shadcn/textarea";
+  import WorkflowCommand from "./WorkflowCommand.svelte";
   import * as Field from "@lapismd/design-core/shadcn/field";
   import WorkflowTriggerPicker from "./WorkflowTriggerPicker.svelte";
   import type { FormDefinition } from "../../../workflows/lapis-definition";
@@ -180,10 +180,9 @@
             ><Field.Description
               >Runs in the vault root. Approve it before it runs.</Field.Description
             ></Field.Content
-          ><Textarea
+          ><WorkflowCommand
             id={`${id}-run`}
             bind:value={action.run}
-            rows={4}
             {disabled}
           /></Field.Field
         >
