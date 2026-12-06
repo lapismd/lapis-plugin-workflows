@@ -105,3 +105,14 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - Replacing the in-memory adapter with another port implementation requires no view change.
 - The in-memory adapter enforces approval, fingerprint conflicts, concurrency and cursor semantics like the native service.
 - A plugin with no port reports workflows unavailable.
+
+## LPW-REQ-012 — Query triggers use Bases filters
+
+**Requirement.** A query trigger MUST be edited as a Bases filter with the Design Core filter builder and saved as the Bases `filters` group. The editor MUST be offered only while the Bases plugin is enabled; otherwise it MUST say why and stay read-only. Older `type` and `view` queries MUST be kept as written until a filter replaces them.
+
+### Acceptance details
+
+- The filter round-trips between the builder and the saved YAML, including formula conditions.
+- Mode, threshold and check interval are editable beside the filter and omitted when default.
+- With Bases disabled the notice shows and the fields are disabled.
+

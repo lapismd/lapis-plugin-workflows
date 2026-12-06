@@ -61,4 +61,50 @@ describe("lapis definition form model", () => {
     ).toThrow(/unique/);
     expect(readDefinition("name: \n", true).actions).toEqual([]);
   });
+
+  it("reads and writes a Bases filter query trigger", () => {
+    const text = [
+      "name: Overdue",
+      "on:",
+      "  - query:",
+      "      type: bases",
+      "      filters:",
+      "        and:",
+      "          - column: due",
+      "            op: <",
+      '            value: "2026-12-01"',
+      "      mode: threshold",
+      "      threshold: 3",
+      "      every: 5m",
+      "actions:",
+      "  - id: a",
+      "    run: echo hi",
+      "",
+    ].join("\n");
+    const def = readDefinition(text);
+    expect(def.trigger).toMatchObject({
+      on: "query",
+      mode: "threshold",
+      threshold: 3,
+      every: "5m",
+      filters: { and: [{ column: "due", op: "<", value: "2026-12-01" }] },
+    });
+    expect(readDefinition(writeDefinition(def, text)).trigger).toEqual(
+      def.trigger,
+    );
+  });
+
+  it("writes a new Bases query without the default mode", () => {
+    const def = readDefinition(
+      "name: x\non: [manual]\nactions:\n  - id: a\n    run: x\n",
+    );
+    def.trigger = {
+      on: "query",
+      mode: "transition",
+      filters: { and: [{ column: "file", op: "hasTag", value: ["task"] }] },
+    };
+    const out = writeDefinition(def, "name: x\n");
+    expect(out).toContain("type: bases");
+    expect(out).not.toContain("mode:");
+  });
 });

@@ -15,6 +15,19 @@
   import WorkflowCommand from "./WorkflowCommand.svelte";
   import * as Field from "@lapismd/design-core/shadcn/field";
   import WorkflowTriggerPicker from "./WorkflowTriggerPicker.svelte";
+  import WorkflowSelect from "./WorkflowSelect.svelte";
+  import {
+    FilterBuilder,
+    type StructuredFilterState,
+  } from "@lapismd/design-core/shadcn/filter-builder";
+  import {
+    filterColumns,
+    fromBuilderState,
+    queryFields,
+    toBuilderState,
+  } from "../../../workflows/bases-filters";
+  import { formatInterval, intervalSeconds } from "../../../workflows/interval";
+  import { queryCapability } from "../../../workflows/query-capability";
   import type { FormDefinition } from "../../../workflows/lapis-definition";
   import "../store-settings/StoreSettings.css";
   // Adapted from jj-store: Lapis workflows have a vault, not repositories or
@@ -38,6 +51,27 @@
     canRemove?: boolean;
     onRemove(): void;
   } = $props();
+  const bases = $derived(queryCapability());
+  const fields = $derived(
+    queryFields(
+      bases?.properties ?? [],
+      filterColumns(definition.trigger.filters),
+    ),
+  );
+  // The builder owns its draft; resync only when the definition changes it.
+  let filterState = $state<StructuredFilterState>(
+    toBuilderState(definition.trigger.filters),
+  );
+  $effect(() => {
+    const incoming = JSON.stringify(definition.trigger.filters ?? null);
+    if (incoming !== JSON.stringify(fromBuilderState(filterState) ?? null))
+      filterState = toBuilderState(definition.trigger.filters);
+  });
+  const queryModes = [
+    { value: "transition", label: "A new item matches" },
+    { value: "nonempty", label: "Anything matches" },
+    { value: "threshold", label: "Matches reach a count" },
+  ] as const;
   const action = $derived(
     selection >= 0 ? definition.actions[selection] : undefined,
   );
@@ -130,34 +164,88 @@
             /></Field.Field
           >
         {:else if definition.trigger.on === "query"}
+          {#if !bases}<p class="workflow-query-notice" role="status">
+              Bases is not enabled. This trigger only fires while the Bases
+              plugin is enabled, so turn it on to edit the filter.
+            </p>{/if}
           <Field.Field
             orientation="horizontal"
             class="store-settings__option-row"
             ><Field.Content
-              ><Field.Label for={`${id}-query-type`}
-                ><StoreSettingsIcon Icon={Search} />Query type</Field.Label
+              ><Field.Label for={`${id}-query-mode`}
+                ><StoreSettingsIcon Icon={Search} />Fires when</Field.Label
               ></Field.Content
-            ><Input
-              id={`${id}-query-type`}
-              bind:value={definition.trigger.type}
-              placeholder="tasks"
-              {disabled}
+            ><WorkflowSelect
+              id={`${id}-query-mode`}
+              label="Fires when"
+              value={definition.trigger.mode ?? "transition"}
+              options={queryModes}
+              disabled={disabled || !bases}
+              onChange={(mode) =>
+                (definition.trigger.mode =
+                  mode as typeof definition.trigger.mode)}
             /></Field.Field
           >
+          {#if definition.trigger.mode === "threshold"}<Field.Field
+              orientation="horizontal"
+              class="store-settings__option-row"
+              ><Field.Content
+                ><Field.Label for={`${id}-query-threshold`}
+                  ><StoreSettingsIcon Icon={Search} />Match count</Field.Label
+                ></Field.Content
+              ><Input
+                id={`${id}-query-threshold`}
+                type="number"
+                min="1"
+                value={definition.trigger.threshold ?? 1}
+                oninput={(event) =>
+                  (definition.trigger.threshold = Number(
+                    event.currentTarget.value,
+                  ))}
+                disabled={disabled || !bases}
+              /></Field.Field
+            >{/if}
           <Field.Field
             orientation="horizontal"
             class="store-settings__option-row"
             ><Field.Content
-              ><Field.Label for={`${id}-query-view`}
-                ><StoreSettingsIcon Icon={Search} />View</Field.Label
+              ><Field.Label for={`${id}-query-every`}
+                ><StoreSettingsIcon Icon={Clock} />Check every</Field.Label
+              ><Field.Description
+                >How often the filter is evaluated.</Field.Description
               ></Field.Content
-            ><Input
-              id={`${id}-query-view`}
-              bind:value={definition.trigger.view}
-              placeholder="overdue"
-              {disabled}
+            ><QuantityInput
+              id={`${id}-query-every`}
+              label="Check every"
+              value={String(intervalSeconds(definition.trigger.every) ?? 300)}
+              units={secondsUnits}
+              min={10}
+              max={86400}
+              defaultValue={300}
+              slider
+              sliderMax={3600}
+              density="compact"
+              layout="control"
+              disabled={disabled || !bases}
+              onValueChange={(value) =>
+                (definition.trigger.every = formatInterval(Number(value)))}
             /></Field.Field
           >
+          <div class="workflow-query-filter">
+            <p class="workflow-query-filter__label">
+              <StoreSettingsIcon Icon={Search} />Bases filter
+            </p>
+            <FilterBuilder
+              {fields}
+              value={filterState}
+              disabled={disabled || !bases}
+              aria-label="Bases filter"
+              onValueChange={(next) => {
+                filterState = next;
+                definition.trigger.filters = fromBuilderState(next);
+              }}
+            />
+          </div>
         {/if}
       {:else}
         <Field.Field orientation="horizontal" class="store-settings__option-row"

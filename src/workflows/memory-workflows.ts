@@ -65,9 +65,13 @@ export function parseDefinition(text: string): Parsed | string {
         .filter(Boolean),
     );
   } else if (onBlock?.[2]) {
+    // Only the shallowest items are triggers; nested lists belong to them.
+    let indent: number | undefined;
     for (const line of onBlock[2].split("\n")) {
-      const m = /^\s*-\s*([a-z_]+)/.exec(line);
-      if (m) triggers.push(m[1]!);
+      const m = /^(\s*)-\s*([a-z_]+)/.exec(line);
+      if (!m) continue;
+      indent ??= m[1]!.length;
+      if (m[1]!.length === indent) triggers.push(m[2]!);
     }
   }
   if (!triggers.length) return "Definition needs at least one trigger";

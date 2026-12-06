@@ -4,6 +4,7 @@
  * model (`when`, `concurrency`, `env`, `retry`, further triggers) survive.
  */
 import { isMap, isSeq, parseDocument, type Document } from "yaml";
+import { readFilters, type BasesFilters } from "./bases-filters";
 
 export const triggerKinds = ["manual", "schedule", "note", "query"] as const;
 export type TriggerKind = (typeof triggerKinds)[number];
@@ -15,9 +16,10 @@ export type FormTrigger = {
   every?: string;
   /** note: comma separated globs */
   paths?: string;
-  /** query */
-  type?: string;
-  view?: string;
+  /** query: a Bases filter, how often it is checked and when it fires */
+  filters?: BasesFilters;
+  mode?: "transition" | "nonempty" | "threshold";
+  threshold?: number;
 };
 
 export type FormAction = {
@@ -53,7 +55,9 @@ export const triggerLabel = (t: FormTrigger) =>
       ? `Schedule ${t.cron ?? t.every ?? ""}`.trim()
       : t.on === "note"
         ? "Note changed"
-        : "Query condition met";
+        : t.filters
+          ? `Bases filter ${t.mode === "nonempty" ? "has matches" : t.mode === "threshold" ? `reaches ${t.threshold ?? 1}` : "gains a match"}`
+          : "Query condition met";
 
 export const actionLabel = (a: FormAction) => a.run.split("\n")[0] ?? "";
 
@@ -91,8 +95,12 @@ function triggerOf(value: unknown): FormTrigger {
     if (kind === "query")
       return {
         on: "query",
-        type: (b.type as string) ?? "tasks",
-        view: b.view as string | undefined,
+        filters: readFilters(b.filters),
+        mode: ["nonempty", "threshold"].includes(String(b.mode))
+          ? (b.mode as FormTrigger["mode"])
+          : "transition",
+        threshold: typeof b.threshold === "number" ? b.threshold : undefined,
+        every: typeof b.every === "string" ? b.every : undefined,
       };
     if (kind === "manual") return { on: "manual" };
   }
@@ -164,7 +172,15 @@ function triggerNode(t: FormTrigger): unknown {
           : undefined,
       }),
     };
-  return { query: clean({ type: t.type ?? "tasks", view: t.view }) };
+  return {
+    query: clean({
+      type: "bases",
+      filters: t.filters,
+      mode: t.mode && t.mode !== "transition" ? t.mode : undefined,
+      threshold: t.mode === "threshold" ? t.threshold : undefined,
+      every: t.every,
+    }),
+  };
 }
 
 /** Writes the form model into `base`, keeping everything the form does not own. */

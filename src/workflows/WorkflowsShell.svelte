@@ -3,16 +3,22 @@
   import { untrack } from "svelte";
   import DefinitionEditor from "./DefinitionEditor.svelte";
   import { UNAVAILABLE_ON_HOST } from "./model";
+  import type { QueryCapability } from "./bases-filters";
   import type { WorkflowsPort } from "./port";
+  import { provideQueryCapability } from "./query-capability";
   import WorkflowsPage from "./WorkflowsPage.svelte";
 
   let {
     port,
+    query = null,
   }: {
+    /** Bases filter support for query triggers; null when Bases is disabled. */
+    query?: QueryCapability | null;
     /** The host's workflows port; absent means the host runs no workflows. */
     port: WorkflowsPort | null;
   } = $props();
 
+  provideQueryCapability(() => query);
   // A view is mounted for one port; the plugin remounts on a port change.
   const bound = untrack(() => port);
   // undefined = list, null = new definition, string = existing definition.

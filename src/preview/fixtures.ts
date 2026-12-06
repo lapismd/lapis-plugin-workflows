@@ -2,7 +2,17 @@
 export const OVERDUE_WORKFLOW = `name: Notify on overdue tasks
 enabled: false
 on:
-  - query: { type: tasks, view: overdue, mode: transition }
+  - query:
+      type: bases
+      filters:
+        and:
+          - column: file
+            op: hasTag
+            value: [task]
+          - column: due
+            op: <
+            value: today()
+      every: 5m
 actions:
   - id: notify
     run: ./scripts/notify.sh "overdue task"

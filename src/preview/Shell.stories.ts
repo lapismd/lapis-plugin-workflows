@@ -35,6 +35,10 @@ async function ready(canvasElement: HTMLElement) {
       ),
     { timeout: 20_000 },
   );
+  // A dialog closed by the previous story can leave the page inert briefly.
+  await waitFor(() =>
+    expect(document.body.style.pointerEvents).not.toBe("none"),
+  );
   return canvas;
 }
 
@@ -234,6 +238,52 @@ export const RerunFailedJobs: Story = {
     await expect(
       await canvas.findByText("6 runs", {}, { timeout: 10_000 }),
     ).toBeVisible();
+  },
+};
+
+async function openTrigger(canvas: ReturnType<typeof within>) {
+  await pick(canvas, "Notify on overdue tasks", "Edit workflow");
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.click(
+    await within(dialog).findByRole("button", { name: /Trigger/ }),
+  );
+  return within(
+    await screen.findByRole("complementary", { name: "Workflow inspector" }),
+  );
+}
+
+export const QueryTriggerUsesBasesFilter: Story = {
+  args: {
+    options: { bases: true, workflows: { stepDelayMs: 60 } },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await ready(canvasElement);
+    const inspector = await openTrigger(canvas);
+    await expect(inspector.queryByText(/Bases is not enabled/)).toBeNull();
+    await expect(
+      await inspector.findByRole("group", { name: "Bases filter" }),
+    ).toBeVisible();
+    await expect(
+      inspector.getByRole("spinbutton", { name: "Check every" }),
+    ).toHaveValue(300);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+export const QueryTriggerNeedsBases: Story = {
+  args: { options: { workflows: { stepDelayMs: 60 } } },
+  play: async ({ canvasElement }) => {
+    const canvas = await ready(canvasElement);
+    const inspector = await openTrigger(canvas);
+    await expect(
+      await inspector.findByText(/Bases is not enabled/),
+    ).toBeVisible();
+    await expect(
+      inspector.getByRole("spinbutton", { name: "Check every" }),
+    ).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },
 };
 

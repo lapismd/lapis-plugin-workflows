@@ -35,7 +35,7 @@
       on === "schedule"
         ? { on, every: "1h" }
         : on === "query"
-          ? { on, type: "tasks", view: "overdue" }
+          ? { on, mode: "transition" }
           : { on: on as TriggerKind };
   }}
 />

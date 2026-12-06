@@ -3,6 +3,7 @@ import {
   installApplicationCompatibility,
   MemoryAppDatabase,
   MemoryVaultAdapter,
+  Plugin,
 } from "@lapis-notes/api";
 import { MemoryWorkflows, WorkflowsPlugin } from "../../lib";
 import type { MemoryWorkflowsOptions } from "../../lib";
@@ -59,7 +60,24 @@ function workspaceLayout() {
   };
 }
 
+/** Stands in for the Bases plugin so query triggers see it enabled. */
+class BasesStub extends Plugin {
+  constructor(app: App) {
+    super(app, {
+      id: "bases",
+      name: "Bases",
+      version: "0.0.0",
+      minAppVersion: "0.0.1",
+      description: "Story stand-in for the Bases plugin.",
+      author: "Lapis Notes",
+    });
+  }
+  onload(): void {}
+}
+
 export type ShellOptions = {
+  /** Enable a stand-in Bases plugin so query triggers can edit filters. */
+  bases?: boolean;
   /** Extra files merged over the review vault. */
   files?: Record<string, string>;
   /** Start with the plugin disabled so a story can enable it. */
@@ -73,7 +91,7 @@ export type ShellOptions = {
 
 /** Boots a real App over an in-memory vault with the Workflows plugin. */
 export async function bootWorkflowsShell(options: ShellOptions = {}) {
-  const { files = {}, enabled = true, workflows } = options;
+  const { files = {}, enabled = true, workflows, bases = false } = options;
   const id = "workflows-shell-" + crypto.randomUUID();
   const app = new App({
     version: "0.0.1-story",
@@ -101,6 +119,16 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
       enabledByDefault: enabled,
       distribution: "first-party-external",
     },
+    ...(bases
+      ? [
+          {
+            plugin: BasesStub,
+            required: false,
+            enabledByDefault: true,
+            distribution: "first-party-external" as const,
+          },
+        ]
+      : []),
   ]);
   await app.vault.load();
   await app.configuration.load();

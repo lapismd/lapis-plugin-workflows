@@ -325,3 +325,25 @@
 .workflow-command .cm-editor .cm-scroller {
   padding-block: 0.5rem;
 }
+
+.workflow-query-notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--warning, #a16207) 12%, var(--background));
+  font-size: 0.8125rem;
+}
+.workflow-query-filter {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.workflow-query-filter__label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  font-weight: 600;
+}
