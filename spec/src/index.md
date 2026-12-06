@@ -1,6 +1,6 @@
 # Workflows
 
-This standalone repository owns the Workflows plugin runtime ID, its view and the package-owned Workflows catalog. The workflow engine, definition schema and native port are owned elsewhere: the Rust engine in lapis-server and the host contract in Lapis Notes requirements LN-PLUG-150–162. This specification covers only what the plugin itself must do. See the [verification matrix](verification.md) for current evidence.
+This standalone repository owns the Workflows plugin runtime ID, its view and the package-owned Workflows catalog. The workflow engine, definition schema and native port are owned elsewhere: the Rust engine in lapis-server and the host contract in Lapis Notes requirements LN-PLUG-151–164. This specification covers only what the plugin itself must do. See the [verification matrix](verification.md) for current evidence.
 
 ## LPW-REQ-001 — Plugin identity
 
@@ -32,11 +32,11 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ## LPW-REQ-004 — Run vocabulary
 
-**Requirement.** The plugin MUST present run states exactly as LN-PLUG-157 defines them: pending, running, cancel-requested, completed, failed, cancelled and skipped. Terminal states MUST be recognised as final. Trigger kinds MUST follow LN-PLUG-151.
+**Requirement.** The plugin MUST present run states exactly as LN-PLUG-158 defines them: pending, running, cancel-requested, completed, failed, cancelled and skipped. Terminal states MUST be recognised as final. Trigger kinds MUST follow LN-PLUG-152.
 
 ### Acceptance details
 
-- Every state in LN-PLUG-157 has a label and a terminal or active classification.
+- Every state in LN-PLUG-158 has a label and a terminal or active classification.
 - Unsupported trigger kinds are shown as unsupported, never dropped.
 
 ## LPW-REQ-005 — App shell layout
@@ -116,3 +116,12 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - Mode, threshold and check interval are editable beside the filter and omitted when default.
 - With Bases disabled the notice shows and the fields are disabled.
 
+## LPW-REQ-013 — Native port adapter
+
+**Requirement.** When the host has admitted a native workflows session, the plugin MUST use it as the workflows port. Definition sources MUST be read and written only inside `.lapis/workflows` as YAML. A host without a session MUST keep the Unavailable state.
+
+### Acceptance details
+
+- Commands pass through the admitted session without retry, and a reply of the wrong kind is rejected.
+- Coded host errors surface as typed port errors the view can show.
+- Re-running selected steps is rejected as unsupported because the engine runs whole workflows.

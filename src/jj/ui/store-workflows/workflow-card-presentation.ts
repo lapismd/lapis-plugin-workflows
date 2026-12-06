@@ -4,7 +4,7 @@ import Clock from "@lucide/svelte/icons/clock";
 import FileText from "@lucide/svelte/icons/file-text";
 import Search from "@lucide/svelte/icons/search";
 
-/** Lapis triggers (LN-PLUG-151) in the jj-store card tile treatment. */
+/** Lapis triggers (LN-PLUG-152) in the jj-store card tile treatment. */
 export const workflowTriggerIcons = {
   manual: Play,
   schedule: Clock,

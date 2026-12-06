@@ -1,4 +1,6 @@
 import { Plugin, type App, type PluginManifest } from "@lapis-notes/api";
+import { nativeWorkflowsOf } from "@lapis-notes/api/native-workflows";
+import { NativeWorkflowsPort } from "../workflows/native-workflows-port";
 import {
   UNAVAILABLE_ON_HOST,
   type WorkflowsAvailability,
@@ -39,6 +41,11 @@ export class WorkflowsPlugin extends Plugin {
   }
 
   onload(): void {
+    // A host that admitted a native session supplies the port; previews and
+    // standalone Web have none and keep an explicitly set or absent port.
+    const native = nativeWorkflowsOf(this.app);
+    if (native && !this.port)
+      this.port = new NativeWorkflowsPort(native, this.app.vault.adapter);
     this.registerView(
       WORKFLOWS_VIEW_TYPE,
       (leaf) => new WorkflowsView(leaf, () => this.port),
