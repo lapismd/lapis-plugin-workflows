@@ -7,6 +7,9 @@
     "type": "git",
     "url": "git+https://github.com/lapismd/lapis-plugin-workflows.git"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "packageManager": "pnpm@10.34.5",
   "engines": {
@@ -43,12 +46,20 @@
     "spec:index": "spec-validator index",
     "spec:serve": "spec-validator serve",
     "registry:media:capture": "node scripts/registry-media.mjs",
-    "registry:media:check": "node scripts/registry-media.mjs --check"
+    "registry:media:check": "node scripts/registry-media.mjs --check",
+    "smoke:packed": "node scripts/smoke-packed.mjs",
+    "changeset": "changeset",
+    "release:version": "node scripts/release.mjs version",
+    "release:prepare": "node scripts/release.mjs prepare",
+    "release:attest": "node scripts/release.mjs attest",
+    "release:publish": "node scripts/release.mjs publish",
+    "release:verify": "node scripts/release.mjs verify"
   },
   "peerDependencies": {
     "@lapis-notes/api": "^0.10.0"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.0.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@fontsource-variable/dm-sans": "^5.2.8",
@@ -88,6 +99,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "sharp": "0.35.5",
+    "sigstore": "4.1.1",
     "storybook": "10.6.5",
     "svelte": "5.56.10",
     "svelte-check": "4.3.1",

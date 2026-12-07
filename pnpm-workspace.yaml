@@ -9,6 +9,10 @@ onlyBuiltDependencies:
 # once first-party releases consume design-core 0.15.
 overrides:
   "@lapismd/design-core": "~0.15.0"
+  # sigstore 4.1.1 reaches vulnerable glob/minimatch through cacache; Tasks
+  # uses the same patched ranges.
+  glob: ">=14.0.6 <15"
+  minimatch: ">=11.0.10 <12"
 peerDependencyRules:
   allowedVersions:
     "@lapismd/design-core": "^0.15.0"

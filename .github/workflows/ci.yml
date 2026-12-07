@@ -231,14 +231,121 @@ jobs:
         run: pnpm build
       - name: Lint the published package
         run: pnpm publint
-      - name: Pack the npm artifact
-        run: |
-          mkdir .release
-          pnpm pack --pack-destination .release
-      - name: Upload the npm artifact
+      - name: Install the packed tarball into an empty consumer
+        run: pnpm smoke:packed
+      - name: Prepare the immutable npm artifact
+        run: pnpm release:prepare
+        env:
+          LAPIS_WORKFLOWS_RELEASE_PREPARE: "1"
+      - name: Upload the qualified npm artifact
         uses: actions/upload-artifact@v7
         with:
           name: workflows-npm-${{ github.sha }}
           path: .release/
           include-hidden-files: true
           if-no-files-found: error
+
+  changesets:
+    name: Version packages
+    needs: validate
+    if: needs.validate.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # A pull request opened with the default token does not start CI. Use the
+      # repository-scoped app token when the app is installed; otherwise fall
+      # back to the default token and start the version PR's checks by hand.
+      - name: Mint repository-scoped version PR token
+        id: app
+        if: vars.LAPIS_DEPENDENCY_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.LAPIS_DEPENDENCY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.LAPIS_DEPENDENCY_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+      - id: changesets
+        uses: changesets/action@v1.8.0
+        with:
+          version: pnpm release:version
+          commitMode: github-api
+          createGithubReleases: false
+          title: "chore: version Workflows package"
+          commit: "chore: version Workflows package"
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+
+  publish:
+    name: Publish and verify npm release
+    needs: [validate, changesets]
+    if: needs.validate.result == 'success' && needs.changesets.result == 'success' && github.ref == 'refs/heads/main' && needs.changesets.outputs.hasChangesets != 'true'
+    runs-on: ubuntu-latest
+    environment: npm-production
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies and current npm
+        run: |
+          pnpm install --frozen-lockfile
+          npm install --global npm@12.0.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: workflows-npm-${{ github.sha }}
+          path: .release
+      - name: Sign and verify npm-compatible provenance for the qualified artifact
+        run: pnpm release:attest
+      - name: Check inherited release credentials without exposing them
+        run: |
+          if [ -n "$NODE_AUTH_TOKEN" ]; then
+            npm whoami --registry=https://registry.npmjs.org
+          else
+            echo "No inherited token; npm will use the configured trusted publisher."
+          fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: pnpm release:publish
+        env:
+          LAPIS_WORKFLOWS_RELEASE_APPROVED: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: workflows-registry-receipt-${{ github.sha }}
+          path: .release/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  notify-dependencies:
+    name: Notify dependency consumers
+    needs: [publish]
+    if: always() && needs.publish.result == 'success'
+    permissions:
+      contents: read
+    uses: lapismd/dependency-automation/.github/workflows/notify.yml@ea9d35b12b612467bbabf1c6271ffa41b5eda4ba
+    with:
+      automation-ref: ea9d35b12b612467bbabf1c6271ffa41b5eda4ba
+      source-sha: ${{ github.sha }}
+    secrets:
+      app-private-key: ${{ secrets.LAPIS_DEPENDENCY_APP_PRIVATE_KEY }}
