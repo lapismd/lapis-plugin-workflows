@@ -8,6 +8,7 @@ import {
 import { MemoryWorkflows, WorkflowsPlugin } from "../../lib";
 import type { MemoryWorkflowsOptions } from "../../lib";
 import { previewFiles } from "../fixtures";
+import { panelLayout, type PanelLayout } from "./placements";
 
 const leaf = (
   id: string,
@@ -76,6 +77,8 @@ class BasesStub extends Plugin {
 }
 
 export type ShellOptions = {
+  /** Mount the view in one movable-panel surface instead of the main area. */
+  layout?: PanelLayout;
   /** Enable a stand-in Bases plugin so query triggers can edit filters. */
   bases?: boolean;
   /** Extra files merged over the review vault. */
@@ -91,7 +94,13 @@ export type ShellOptions = {
 
 /** Boots a real App over an in-memory vault with the Workflows plugin. */
 export async function bootWorkflowsShell(options: ShellOptions = {}) {
-  const { files = {}, enabled = true, workflows, bases = false } = options;
+  const {
+    files = {},
+    enabled = true,
+    workflows,
+    bases = false,
+    layout,
+  } = options;
   const id = "workflows-shell-" + crypto.randomUUID();
   const app = new App({
     version: "0.0.1-story",
@@ -101,7 +110,9 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
         ".lapis/app.json": JSON.stringify({
           "appearence.interface.showTabTitleBar": true,
         }),
-        ".lapis/workspace.json": JSON.stringify(workspaceLayout()),
+        ".lapis/workspace.json": JSON.stringify(
+          layout ? panelLayout(layout) : workspaceLayout(),
+        ),
         ...previewFiles(),
         ...files,
       },

@@ -125,3 +125,13 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - Commands pass through the admitted session without retry, and a reply of the wrong kind is rejected.
 - Coded host errors surface as typed port errors the view can show.
 - Re-running selected steps is rejected as unsupported because the engine runs whole workflows.
+
+## LPW-REQ-014 — Panel placements
+
+**Requirement.** The Workflows view MUST be demonstrated in the six supported movable-panel surfaces: Middle (Top Tabs), Stacked Tabs, Left Sidebar, Right Sidebar, Bottom Panel and Sidebar As a Group. Each placement MUST mount exactly one view in the smallest persisted workspace. Grouped placements MUST use the real group chrome.
+
+### Acceptance details
+
+- Each placement story asserts one view under its own leaf, the expected design-core host and surface, and workspace-view-host paint.
+- Grouped stories assert the real group header is expanded.
+- Each story carries its own public-import Show Code source and the `visual-pending` tag.

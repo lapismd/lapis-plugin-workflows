@@ -195,7 +195,12 @@
   color: var(--success, #15803d);
 }
 .workflow-card__approval[data-state="pending"] {
-  color: var(--warning, #a16207);
+  /* The theme warning hue alone is 2.8:1 on the card; mix in the foreground. */
+  color: color-mix(
+    in srgb,
+    var(--warning, #a16207) 55%,
+    var(--foreground, #000)
+  );
 }
 .workflow-card__approval[data-state="invalid"] {
   color: var(--destructive, #b91c1c);

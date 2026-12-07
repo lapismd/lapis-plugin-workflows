@@ -56,6 +56,7 @@
   bind:this={root}
   class="workflows-shell-demo"
   class:workflows-shell-demo--mobile={displayMode === "mobile"}
+  class:workflows-shell-demo--panel={Boolean(options.layout)}
   data-testid="workflows-shell-demo"
   data-display-mode={displayMode}
   data-status={status}
@@ -119,6 +120,17 @@
     height: 700px;
     max-height: 700px;
     min-height: 700px;
+  }
+
+  /* A movable-panel story owns its viewport so docked groups can size. */
+  .workflows-shell-demo--panel {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  :global(.workspace-shell-docs-canvas) .workflows-shell-demo--panel {
+    height: 700px;
+    max-height: 700px;
   }
 
   .workflows-shell-demo--mobile {
