@@ -226,9 +226,12 @@ export const RerunFailedJobs: Story = {
       details.getByRole("button", { name: "More re-run options" }),
     );
     const menu = await screen.findByRole("menu");
-    await expect(
-      within(menu).getByRole("menuitem", { name: "Re-run all jobs" }),
-    ).toBeVisible();
+    // The menu animates in; wait until its items are painted.
+    await waitFor(() =>
+      expect(
+        within(menu).getByRole("menuitem", { name: "Re-run all jobs" }),
+      ).toBeVisible(),
+    );
     await userEvent.click(
       within(menu).getByRole("menuitem", { name: "Re-run failed jobs" }),
     );
