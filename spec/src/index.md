@@ -167,3 +167,14 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - The publish job runs only on `main` after `Validate` succeeds, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`; only after it succeeds, a separate read-only `notify-dependencies` job calls the pinned dependency-automation `notify.yml` without registry credentials.
 - `Validate` uploads the tarball it prepares, and the publish job releases that tarball with provenance bound to `ci.yml` on `main`, never replacing an existing version with different bytes.
 - The package installs into an empty consumer with its API peer through `pnpm smoke:packed`, and a clean consumer verifies the published version with signatures and publint.
+
+## LPW-REQ-018 — Plugin registry release
+
+**Requirement.** A published, stable Workflows release MUST be submitted to the Lapis plugin registry as a deterministic signed `.lapis-plugin` archive, only from the exact commit whose `Validate` check succeeded, and only after the same version is on npm.
+
+### Acceptance details
+
+- The submission runs trusted `main` workflow code and resolves the package-scoped tag `@lapis-notes/lapis-plugin-workflows@<version>` to a commit already merged into `main` whose latest `Validate` check from the `CI` workflow succeeded; prereleases, drafts and tags that differ from the package, manifest and `registry.json` versions are refused.
+- The archive is staged from `dist` with `index.js` presented as the registry's `main.mjs`, the manifest entry path rewritten to match and nothing else changed, declaration files are left out and `pnpm registry:runtime:check` loads the archive signed with a disposable key.
+- Signing and submission run only in the approval-gated `registry-production` environment with the pinned release key; a manual dry run verifies and prepares in `registry-verification` without signing, uploading or dispatching.
+- The archive and its checksum are attached once and never replaced, and the `plugin_release` dispatch carries the coordinates read back from the published archive.
