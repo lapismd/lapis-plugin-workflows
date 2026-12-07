@@ -1,0 +1,20 @@
+[21:48:08.448] [INFO] storybook v10.6.5
+[21:48:09.313] [DEBUG] Getting package.json info for /Users/stevejuma/code/lapismd/lapis-plugin-workflows/package.json...
+[21:48:09.573] [DEBUG] Could not determine @babel/preset-env version in use. In case of runtime errors with @babel/preset-env, you may need to set the babelRemoveBugfixes feature flag in your `main.ts` file.
+[21:48:09.661] [INFO] Starting...
+[21:48:09.676] [DEBUG] readDependencyManifest: could not resolve "@lapismd/design-core"
+[21:48:09.677] [DEBUG] readDependencyManifest: could not resolve "@lapismd/mira"
+[21:48:09.679] [DEBUG] readDependencyManifest: could not resolve "@sveltejs/vite-plugin-svelte"
+[21:48:09.759] [DEBUG] Starting preview..
+[21:48:10.012] [INFO] Vite Re-optimizing dependencies because lockfile has changed
+[21:48:11.919] [DEBUG] Change detection enabled.
+[21:48:11.919] [DEBUG] Change detection: snapshotting Vite resolve config (restart required if vite.config.ts changes)
+[21:48:11.922] [DEBUG] Change detection: ignored 12 regex alias(es); related modules tracked as opaque-leaf.
+[21:48:11.922] [DEBUG] ChangeDetectionResolverFactory: skipped regex aliases [/^@storybook\/global$/, /^storybook\/test$/, /^storybook\/actions$/, /^storybook\/preview-api$/, /^storybook\/internal\/channels$/, /^storybook\/internal\/client-logger$/, /^storybook\/internal\/core-events$/, /^storybook\/internal\/preview-errors$/, /^storybook\/internal\/types$/, /^storybook\/internal\/preview-api$/, /^\/?@vite\/env/, /^\/?@vite\/client/]
+[21:48:11.924] [ERROR] [38;2;241;97;97mError: listen EADDRINUSE: address already in use 127.0.0.1:7048[39m
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+[21:48:11.925] [WARN] Broken build, fix the error above.
+You may need to refresh the browser.

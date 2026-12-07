@@ -13,3 +13,17 @@ export {
   type TriggerKind,
   type WorkflowsAvailability,
 } from "../workflows/model";
+export {
+  MemoryWorkflows,
+  parseDefinition,
+} from "../workflows/memory-workflows";
+export type { MemoryWorkflowsOptions } from "../workflows/memory-workflows";
+export {
+  WorkflowsError,
+  type WorkflowEvidence,
+  type WorkflowEvidenceData,
+  type WorkflowEvidencePage,
+  type WorkflowRun,
+  type WorkflowsPort,
+  type WorkflowSummary,
+} from "../workflows/port";

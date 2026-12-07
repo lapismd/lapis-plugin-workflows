@@ -3,9 +3,12 @@ import {
   installApplicationCompatibility,
   MemoryAppDatabase,
   MemoryVaultAdapter,
+  Plugin,
 } from "@lapis-notes/api";
-import { WorkflowsPlugin } from "../../lib";
+import { MemoryWorkflows, WorkflowsPlugin } from "../../lib";
+import type { MemoryWorkflowsOptions } from "../../lib";
 import { previewFiles } from "../fixtures";
+import { panelLayout, type PanelLayout } from "./placements";
 
 const leaf = (
   id: string,
@@ -58,16 +61,46 @@ function workspaceLayout() {
   };
 }
 
+/** Stands in for the Bases plugin so query triggers see it enabled. */
+class BasesStub extends Plugin {
+  constructor(app: App) {
+    super(app, {
+      id: "bases",
+      name: "Bases",
+      version: "0.0.0",
+      minAppVersion: "0.0.1",
+      description: "Story stand-in for the Bases plugin.",
+      author: "Lapis Notes",
+    });
+  }
+  onload(): void {}
+}
+
 export type ShellOptions = {
+  /** Mount the view in one movable-panel surface instead of the main area. */
+  layout?: PanelLayout;
+  /** Enable a stand-in Bases plugin so query triggers can edit filters. */
+  bases?: boolean;
   /** Extra files merged over the review vault. */
   files?: Record<string, string>;
   /** Start with the plugin disabled so a story can enable it. */
   enabled?: boolean;
+  /**
+   * Wire an in-memory workflows adapter over the vault's definition files.
+   * Omit it to preview a host with no workflows port.
+   */
+  workflows?: Omit<MemoryWorkflowsOptions, "files"> | true;
 };
 
 /** Boots a real App over an in-memory vault with the Workflows plugin. */
 export async function bootWorkflowsShell(options: ShellOptions = {}) {
-  const { files = {}, enabled = true } = options;
+  const {
+    files = {},
+    enabled = true,
+    workflows,
+    bases = false,
+    layout,
+  } = options;
   const id = "workflows-shell-" + crypto.randomUUID();
   const app = new App({
     version: "0.0.1-story",
@@ -77,7 +110,9 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
         ".lapis/app.json": JSON.stringify({
           "appearence.interface.showTabTitleBar": true,
         }),
-        ".lapis/workspace.json": JSON.stringify(workspaceLayout()),
+        ".lapis/workspace.json": JSON.stringify(
+          layout ? panelLayout(layout) : workspaceLayout(),
+        ),
         ...previewFiles(),
         ...files,
       },
@@ -95,6 +130,16 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
       enabledByDefault: enabled,
       distribution: "first-party-external",
     },
+    ...(bases
+      ? [
+          {
+            plugin: BasesStub,
+            required: false,
+            enabledByDefault: true,
+            distribution: "first-party-external" as const,
+          },
+        ]
+      : []),
   ]);
   await app.vault.load();
   await app.configuration.load();
@@ -102,12 +147,30 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
     communityPlugins: "disabled",
     optionalCorePlugins: "configured",
   });
+  let adapter: MemoryWorkflows | null = null;
+  if (workflows) {
+    const plugin = app.plugins.plugins.get("workflows");
+    if (plugin instanceof WorkflowsPlugin) {
+      const definitions = Object.fromEntries(
+        Object.entries({ ...previewFiles(), ...files }).filter(([path]) =>
+          path.startsWith(".lapis/workflows/"),
+        ),
+      );
+      adapter = new MemoryWorkflows({
+        ...(workflows === true ? {} : workflows),
+        files: definitions,
+      });
+      plugin.setPort(adapter);
+    }
+  }
   const stopWatchingMetadata = app.metadataTypeManager.trackChanges();
   await app.metadataCache.load();
   await app.workspace.loadLayout();
   return {
     app,
+    workflows: adapter,
     dispose: async () => {
+      adapter?.dispose();
       stopWatchingMetadata();
       for (const plugin of [...app.plugins.corePlugins].reverse())
         await plugin.disable().catch(() => undefined);

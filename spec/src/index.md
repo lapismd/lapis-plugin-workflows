@@ -1,6 +1,6 @@
 # Workflows
 
-This standalone repository owns the Workflows plugin runtime ID, its view and the package-owned Workflows catalog. The workflow engine, definition schema and native port are owned elsewhere: the Rust engine in lapis-server and the host contract in Lapis Notes requirements LN-PLUG-150–162. This specification covers only what the plugin itself must do. See the [verification matrix](verification.md) for current evidence.
+This standalone repository owns the Workflows plugin runtime ID, its view and the package-owned Workflows catalog. The workflow engine, definition schema and native port are owned elsewhere: the Rust engine in lapis-server and the host contract in Lapis Notes requirements LN-PLUG-151–164. This specification covers only what the plugin itself must do. See the [verification matrix](verification.md) for current evidence.
 
 ## LPW-REQ-001 — Plugin identity
 
@@ -32,30 +32,32 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ## LPW-REQ-004 — Run vocabulary
 
-**Requirement.** The plugin MUST present run states exactly as LN-PLUG-157 defines them: pending, running, cancel-requested, completed, failed, cancelled and skipped. Terminal states MUST be recognised as final. Trigger kinds MUST follow LN-PLUG-151.
+**Requirement.** The plugin MUST present run states exactly as LN-PLUG-158 defines them: pending, running, cancel-requested, completed, failed, cancelled and skipped. Terminal states MUST be recognised as final. Trigger kinds MUST follow LN-PLUG-152.
 
 ### Acceptance details
 
-- Every state in LN-PLUG-157 has a label and a terminal or active classification.
+- Every state in LN-PLUG-158 has a label and a terminal or active classification.
 - Unsupported trigger kinds are shown as unsupported, never dropped.
 
 ## LPW-REQ-005 — App shell layout
 
-**Requirement.** The view MUST use the Design Core App Shell with a navigation sidebar for Workflows and Runs, a main toolbar and body, and an optional activity sidebar. The shell MUST stay usable at narrow widths. Component paint MUST use native CSS and public Design Core tokens, not Tailwind utilities.
+**Requirement.** The view MUST use the Design Core App Shell body with the jj-store workflow layout: Workflows and History tabs, an overview card grid, and a history region with a workflow tree, resize handle and run list. It MUST NOT use a column canvas. The shell MUST fit its host and stay usable at narrow widths.
 
 ### Acceptance details
 
-- The shell exposes labelled navigation and a single main landmark inside the workspace.
-- The activity sidebar is closed by default and reachable by its toggle.
+- The Workflows tab shows one card per definition and a create card; selecting anywhere on a card opens it, its switch, menu and approval chip keep their own action, and a card shows a pointer and a hover state.
+- The History tab shows the workflow tree beside the run list with only the Trigger and Status filters, compact rows with a vault chip and date and clock-icon duration text centred on their icons, a run list that stays compact by sizing to its card rather than the viewport, keeping source and time on one line, and a full-body run detail, with tab controls where the Workflows tab's sit.
 
 ## LPW-REQ-006 — Definition editing
 
-**Requirement.** Definitions MUST be edited through Form and YAML views over files in `.lapis/workflows/`. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
+**Requirement.** Definitions MUST be edited through Form and YAML views of the jj-store editor dialog, with YAML in the Design Core code editor, over files in `.lapis/workflows/`. Form edits MUST be applied to the existing document so unmodelled fields survive. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
 
 ### Acceptance details
 
-- A write against a changed file reports a conflict and keeps the user's edit.
-- Fields the form does not model survive a round trip.
+- Saving invalid YAML is refused with a visible error and keeps the user's text.
+- Step timeouts use the Design Core quantity input, and the YAML view fills the editor body inside a small margin, framed with its border kept and no focus ring, and no centred reading column.
+- Notices appear in the footer of the shell body and informational ones clear themselves.
+- Fields the form does not model survive a round trip, and a step's command is edited in the Design Core code editor with shell highlighting.
 
 ## LPW-REQ-007 — Run and log presentation
 
@@ -72,8 +74,9 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ### Acceptance details
 
-- Cancel is offered only for a running attempt.
-- Approval shows the exact command text and is withdrawn when it changes.
+- Cancel is offered only for a running attempt; a finished run offers a split Re-run button, with Re-run all jobs and Re-run failed jobs, the latter only for a failed run.
+- A run's vault shows as a chip with an icon, and a copy button for its unique id when it is known.
+- Approval shows the exact command text as compact read-only syntax-highlighted YAML with no focus highlight, stays within the viewport with its footer visible, and is withdrawn when it changes.
 
 ## LPW-REQ-009 — App ownership
 
@@ -91,4 +94,65 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 ### Acceptance details
 
 - `pnpm build` emits `dist/index.js` and `dist/styles.css` only.
-- Storybook interaction tests pass axe with `a11y.test` set to `error`.
+- Storybook interaction tests pass axe with `a11y.test` set to `error`, and a Run History story seeds finished runs so the full History view is shown.
+
+## LPW-REQ-011 — Workflows port boundary
+
+**Requirement.** The UI MUST depend only on the `WorkflowsPort` contract, whose shapes mirror the native protocol. A host MUST supply the adapter through the plugin; an in-memory adapter MAY back previews and tests. The renderer MUST NOT parse, fingerprint or execute workflows outside such an adapter.
+
+### Acceptance details
+
+- Replacing the in-memory adapter with another port implementation requires no view change.
+- The in-memory adapter enforces approval, fingerprint conflicts, concurrency and cursor semantics like the native service.
+- A plugin with no port reports workflows unavailable.
+
+## LPW-REQ-012 — Query triggers use Bases filters
+
+**Requirement.** A query trigger MUST be edited as a Bases filter with the Design Core filter builder and saved as the Bases `filters` group. The editor MUST be offered only while the Bases plugin is enabled; otherwise it MUST say why and stay read-only. Older `type` and `view` queries MUST be kept as written until a filter replaces them.
+
+### Acceptance details
+
+- The filter round-trips between the builder and the saved YAML, including formula conditions.
+- Mode, threshold and check interval are editable beside the filter and omitted when default.
+- With Bases disabled the notice shows and the fields are disabled.
+
+## LPW-REQ-013 — Native port adapter
+
+**Requirement.** When the host has admitted a native workflows session, the plugin MUST use it as the workflows port. Definition sources MUST be read and written only inside `.lapis/workflows` as YAML. A host without a session MUST keep the Unavailable state.
+
+### Acceptance details
+
+- Commands pass through the admitted session without retry, and a reply of the wrong kind is rejected.
+- Coded host errors surface as typed port errors the view can show.
+- Re-running selected steps is rejected as unsupported because the engine runs whole workflows.
+
+## LPW-REQ-014 — Panel placements
+
+**Requirement.** The Workflows view MUST be demonstrated in the six supported movable-panel surfaces: Middle (Top Tabs), Stacked Tabs, Left Sidebar, Right Sidebar, Bottom Panel and Sidebar As a Group. Each placement MUST mount exactly one view in the smallest persisted workspace. Grouped placements MUST use the real group chrome.
+
+### Acceptance details
+
+- Each placement story asserts one view under its own leaf, the expected design-core host and surface, and workspace-view-host paint.
+- Grouped stories assert the real group header is expanded.
+- Each story carries its own public-import Show Code source and the `visual-pending` tag.
+
+## LPW-REQ-015 — Registry screenshots
+
+**Requirement.** The registry listing MUST use committed screenshots generated from package-owned stories of the full workspace shell.
+
+### Acceptance details
+
+- `registry.json` names a banner, an overview and gallery cards, each with alt text and a fixed `Plugins/Workflows/Registry Screenshots` story ID.
+- Each story renders Workflows in the Lapis workspace shell over fictional workflows and run history.
+- `pnpm registry:media:capture` writes preview, full, light and dark WebP files under `registry-assets/`, and `pnpm registry:media:check` fails when a committed file is stale.
+- Capturing never reads or writes Visual Delta baselines.
+
+## LPW-REQ-016 — Published Storybook
+
+**Requirement.** The package Storybook MUST publish this specification beside the stories, and every push to `main` MUST deploy it to GitHub Pages.
+
+### Acceptance details
+
+- `Specification/Workflows` and `Specification/Verification` render the canonical Markdown sources.
+- `Publish Storybook to GitHub Pages` builds the static Storybook and deploys `https://lapismd.github.io/lapis-plugin-workflows/`.
+- The README links the published Storybook and shows the committed banner screenshot.

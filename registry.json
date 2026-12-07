@@ -1,0 +1,230 @@
+{
+  "$schema": "https://registry.lapis.md/schemas/plugin-source.schema.json",
+  "schemaVersion": 2,
+  "categories": ["productivity"],
+  "highlights": [
+    "Run vault commands from triggers, with approvals, history and logs."
+  ],
+  "appearance": {
+    "icon": "workflow",
+    "accent": "#0B63D6",
+    "logo": {
+      "alt": "Two connected workflow steps on a blue tile",
+      "images": {
+        "light": {
+          "path": "registry-assets/icon-light.png"
+        },
+        "dark": {
+          "path": "registry-assets/icon-dark.png"
+        }
+      }
+    }
+  },
+  "media": {
+    "banner": {
+      "alt": "Workflow definitions in the Lapis workspace, with triggers, steps and a workflow awaiting command approval.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/banner.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/banner.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/banner.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/banner.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-workflows-registry-screenshots--workflow-definitions",
+        "focus": "full-shell"
+      }
+    },
+    "overview": {
+      "alt": "Workflow run history in the Lapis workspace, listing completed, failed and skipped runs with their triggers and durations.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/overview.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/overview.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/overview.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/overview.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-workflows-registry-screenshots--run-history",
+        "focus": "full-shell"
+      }
+    }
+  },
+  "gallery": [
+    {
+      "alt": "Workflow definitions in the Lapis workspace, with triggers, steps and a workflow awaiting command approval.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/gallery/definitions.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/gallery/definitions.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/gallery/definitions.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/gallery/definitions.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-workflows-registry-screenshots--workflow-definitions",
+        "focus": "full-shell"
+      },
+      "id": "definitions",
+      "card": {
+        "headline": [
+          {
+            "text": "Automate your vault",
+            "tone": "neutral"
+          },
+          {
+            "text": "with YAML workflows",
+            "tone": "cyan"
+          }
+        ],
+        "description": [
+          {
+            "text": "Triggers, steps and approvals.",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "alt": "Workflow run history in the Lapis workspace, listing completed, failed and skipped runs with their triggers and durations.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/gallery/history.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/gallery/history.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/gallery/history.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/gallery/history.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-workflows-registry-screenshots--run-history",
+        "focus": "full-shell"
+      },
+      "id": "history",
+      "card": {
+        "headline": [
+          {
+            "text": "See every run",
+            "tone": "neutral"
+          },
+          {
+            "text": "and how it ended",
+            "tone": "cyan"
+          }
+        ],
+        "description": [
+          {
+            "text": "Status, trigger and duration.",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "alt": "A failed workflow run in the Lapis workspace, with its steps, the vault it ran in and re-run options.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/gallery/logs.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/gallery/logs.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/gallery/logs.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/gallery/logs.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-workflows-registry-screenshots--run-logs",
+        "focus": "full-shell"
+      },
+      "id": "logs",
+      "card": {
+        "headline": [
+          {
+            "text": "Follow a run",
+            "tone": "neutral"
+          },
+          {
+            "text": "step by step",
+            "tone": "cyan"
+          }
+        ],
+        "description": [
+          {
+            "text": "Logs, vault and re-run.",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "alt": "The workflow editor in the Lapis workspace, with the trigger and step form beside the YAML definition.",
+      "images": {
+        "preview": {
+          "path": "registry-assets/gallery/editor.preview.webp"
+        },
+        "full": {
+          "path": "registry-assets/gallery/editor.full.webp"
+        },
+        "light": {
+          "path": "registry-assets/gallery/editor.light.webp"
+        },
+        "dark": {
+          "path": "registry-assets/gallery/editor.dark.webp"
+        }
+      },
+      "capture": {
+        "storyId": "plugins-workflows-registry-screenshots--edit-workflow",
+        "focus": "full-shell"
+      },
+      "id": "editor",
+      "card": {
+        "headline": [
+          {
+            "text": "Edit visually",
+            "tone": "neutral"
+          },
+          {
+            "text": "or as YAML",
+            "tone": "cyan"
+          }
+        ],
+        "description": [
+          {
+            "text": "Form and source stay in sync.",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ],
+  "documentationUrl": "https://github.com/lapismd/lapis-plugin-workflows#readme"
+}
