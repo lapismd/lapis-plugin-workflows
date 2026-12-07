@@ -135,3 +135,24 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - Each placement story asserts one view under its own leaf, the expected design-core host and surface, and workspace-view-host paint.
 - Grouped stories assert the real group header is expanded.
 - Each story carries its own public-import Show Code source and the `visual-pending` tag.
+
+## LPW-REQ-015 — Registry screenshots
+
+**Requirement.** The registry listing MUST use committed screenshots generated from package-owned stories of the full workspace shell.
+
+### Acceptance details
+
+- `registry.json` names a banner, an overview and gallery cards, each with alt text and a fixed `Plugins/Workflows/Registry Screenshots` story ID.
+- Each story renders Workflows in the Lapis workspace shell over fictional workflows and run history.
+- `pnpm registry:media:capture` writes preview, full, light and dark WebP files under `registry-assets/`, and `pnpm registry:media:check` fails when a committed file is stale.
+- Capturing never reads or writes Visual Delta baselines.
+
+## LPW-REQ-016 — Published Storybook
+
+**Requirement.** The package Storybook MUST publish this specification beside the stories, and every push to `main` MUST deploy it to GitHub Pages.
+
+### Acceptance details
+
+- `Specification/Workflows` and `Specification/Verification` render the canonical Markdown sources.
+- `Publish Storybook to GitHub Pages` builds the static Storybook and deploys `https://lapismd.github.io/lapis-plugin-workflows/`.
+- The README links the published Storybook and shows the committed banner screenshot.

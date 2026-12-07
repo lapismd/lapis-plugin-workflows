@@ -1,42 +1,243 @@
-name: Workflows preview
+name: CI
+
 on:
   pull_request:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
+
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: workflows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  STORYBOOK_DISABLE_TELEMETRY: "1"
+
 jobs:
-  verify:
+  governance:
+    name: Governance
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      STORYBOOK_DISABLE_TELEMETRY: "1"
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
+      - name: Check out the repository
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
-      - uses: taiki-e/install-action@v2
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Install mdBook
+        uses: taiki-e/install-action@v2
         with:
           tool: mdbook@0.5.4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm spec:check
-      - if: github.event_name == 'pull_request'
+      - name: Check the specification
+        run: pnpm spec:check
+      - name: Check specification-first coverage
+        if: github.event_name == 'pull_request'
         run: pnpm spec:first --base "$BASE" --head "$HEAD"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-      - run: pnpm check && pnpm test && pnpm build && pnpm publint
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:storybook
-      - run: pnpm build-storybook
-      - uses: actions/upload-artifact@v7
+      - name: Check App ownership
+        run: pnpm check:app-ownership
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
         with:
-          name: workflows-storybook
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Run type and Svelte checks
+        run: pnpm check
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Run unit tests
+        run: pnpm test
+  storybook-static:
+    name: Static Storybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Build static Storybook
+        run: pnpm build-storybook
+      - name: Verify complete static Storybook
+        run: |
+          set -euo pipefail
+          test -f storybook-static/index.html
+          test -f storybook-static/iframe.html
+          test -f storybook-static/index.json
+      - name: Upload static Storybook
+        uses: actions/upload-artifact@v7
+        with:
+          name: workflows-storybook-${{ github.sha }}
           path: storybook-static/
+          if-no-files-found: error
+  storybook-interaction:
+    name: Storybook interactions (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Install the locked Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run one Storybook interaction shard
+        run: pnpm test:storybook --shard=${{ matrix.shard }}/3
+  audit:
+    name: Dependency audits
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs:
+      - governance
+      - quality
+      - unit
+      - storybook-static
+      - storybook-interaction
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Audit complete raw graphs under exact source-owned policy
+        uses: lapismd/lapis-ci/actions/check-development-audit@63e64958e9b271d36feba06a162ee02b079a3206
+        with:
+          policy-file: .github/development-audit.json
+      - name: Audit production dependencies
+        run: pnpm audit --prod
+      - name: Retain complete raw dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: workflows-dependency-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .local/dependency-audit/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+  validate:
+    name: Validate
+    if: always()
+    needs:
+      - governance
+      - quality
+      - unit
+      - storybook-static
+      - storybook-interaction
+      - audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Aggregate blocking validation lanes
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          set -euo pipefail
+          if [ "$(jq -r 'map(select(. != "success")) | length' <<<"$RESULTS")" != "0" ]; then
+            echo "A required Workflows validation lane did not succeed: $RESULTS" >&2
+            exit 1
+          fi
+          echo "All blocking Workflows validation lanes passed."
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Build the package
+        run: pnpm build
+      - name: Lint the published package
+        run: pnpm publint
+      - name: Pack the npm artifact
+        run: |
+          mkdir .release
+          pnpm pack --pack-destination .release
+      - name: Upload the npm artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: workflows-npm-${{ github.sha }}
+          path: .release/
           if-no-files-found: error

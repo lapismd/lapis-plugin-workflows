@@ -41,7 +41,9 @@
     "spec:build": "spec-validator build",
     "spec:search": "spec-validator search",
     "spec:index": "spec-validator index",
-    "spec:serve": "spec-validator serve"
+    "spec:serve": "spec-validator serve",
+    "registry:media:capture": "node scripts/registry-media.mjs",
+    "registry:media:check": "node scripts/registry-media.mjs --check"
   },
   "peerDependencies": {
     "@lapis-notes/api": "^0.10.0"
@@ -62,6 +64,7 @@
     "@lapismd/design-core": "~0.15.0",
     "@lapismd/mira": "~0.2.0",
     "@lapismd/spec-validator": "^0.2.1",
+    "@lapismd/storybook-addon-visual-delta": "0.1.5",
     "@lucide/svelte": "^0.523.0",
     "@storybook/addon-a11y": "10.6.5",
     "@storybook/addon-docs": "10.6.5",
@@ -84,6 +87,7 @@
     "publint": "0.3.12",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "sharp": "0.35.5",
     "storybook": "10.6.5",
     "svelte": "5.56.10",
     "svelte-check": "4.3.1",
