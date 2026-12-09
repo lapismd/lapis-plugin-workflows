@@ -7,9 +7,9 @@
   ],
   "appearance": {
     "icon": "workflow",
-    "accent": "#0B63D6",
+    "accent": "#0B6EF0",
     "logo": {
-      "alt": "Two connected workflow steps on a blue tile",
+      "alt": "Three linked workflow steps: a gear trigger, a task list and a completed check",
       "images": {
         "light": {
           "path": "registry-assets/icon-light.png"
