@@ -1,6 +1,6 @@
 {
   "name": "@lapis-notes/lapis-plugin-workflows",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Declarative vault workflows for Lapis: triggers, executors, runs and logs",
   "license": "AGPL-3.0-or-later",
   "repository": {
