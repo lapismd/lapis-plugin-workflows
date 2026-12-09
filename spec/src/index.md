@@ -164,7 +164,7 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 ### Acceptance details
 
 - Pending changesets open a “chore: version Workflows package” pull request that updates the package, manifest, changelog, README and this version declaration; otherwise the workflow publishes.
-- The publish job runs only on `main` after `Validate` succeeds, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`; only after it succeeds, a separate read-only `notify-dependencies` job calls the pinned dependency-automation `notify.yml` without registry credentials.
+- The publish job runs only on `main` after `Validate` succeeds, never for pull requests, and uses the approval-gated `npm-production` environment with `id-token: write`; only after it succeeds, a separate read-only `notify-dependencies` job calls the pinned dependency-automation `notify.yml`, whose commit already lists this repository, without registry credentials.
 - `Validate` uploads the tarball it prepares, and the publish job releases that tarball with provenance bound to `ci.yml` on `main`, never replacing an existing version with different bytes.
 - The package installs into an empty consumer with its API peer through `pnpm smoke:packed`, and a clean consumer verifies the published version with signatures and publint.
 
