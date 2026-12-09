@@ -1,7 +1,7 @@
 {
   "id": "workflows",
   "name": "Workflows",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "0.0.1",
   "description": "Declarative vault workflows: triggers, executors, runs and logs.",
   "author": "Lapis Notes",
