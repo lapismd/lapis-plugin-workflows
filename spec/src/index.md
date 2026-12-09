@@ -159,7 +159,7 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ## LPW-REQ-017 — npm release
 
-**Requirement.** After CI succeeds on `main`, the package MUST publish to the public npm registry through Changesets and GitHub Actions OIDC trusted publishing with provenance. Release package and runtime manifest version: `0.1.1`.
+**Requirement.** After CI succeeds on `main`, the package MUST publish to the public npm registry through Changesets and GitHub Actions OIDC trusted publishing with provenance. Release package and runtime manifest version: `0.1.2`.
 
 ### Acceptance details
 
