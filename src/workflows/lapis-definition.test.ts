@@ -23,7 +23,13 @@ describe("lapis definition form model", () => {
     const def = readDefinition(SRC);
     expect(def.trigger).toMatchObject({ on: "schedule", cron: "0 9 * * *" });
     expect(def.actions).toEqual([
-      { id: "a", run: "./go.sh", timeout_seconds: undefined },
+      {
+        id: "a",
+        uses: "command",
+        run: "./go.sh",
+        inputs: {},
+        timeout_seconds: undefined,
+      },
     ]);
   });
 
@@ -94,7 +100,7 @@ describe("lapis definition form model", () => {
     );
   });
 
-  it("writes a new Bases query without the default mode", () => {
+  it("writes a new metadata query without the default mode", () => {
     const def = readDefinition(
       "name: x\non: [manual]\nactions:\n  - id: a\n    run: x\n",
     );
@@ -104,7 +110,140 @@ describe("lapis definition form model", () => {
       filters: { and: [{ column: "file", op: "hasTag", value: ["task"] }] },
     };
     const out = writeDefinition(def, "name: x\n");
-    expect(out).toContain("type: bases");
+    expect(out).toContain("type: metadata");
     expect(out).not.toContain("mode:");
+  });
+
+  it("keeps a legacy bases query type as written", () => {
+    const text =
+      "name: x\non:\n  - query:\n      type: bases\n      filters: {and: []}\nactions:\n  - {id: a, run: x}\n";
+    const def = readDefinition(text);
+    expect(def.trigger.queryType).toBe("bases");
+    expect(writeDefinition(def, text)).toContain("type: bases");
+  });
+
+  it("round trips note events, tags and per-note criteria", () => {
+    const text = [
+      "name: Tidy",
+      "on:",
+      "  - note:",
+      "      events: [create, delete]",
+      "      paths: [Inbox/**]",
+      "      tags: [todo]",
+      "      debounce: 5s",
+      "      matches:",
+      "        filters:",
+      "          and:",
+      "            - column: file",
+      "              op: '!hasProperty'",
+      "              value: status",
+      "actions:",
+      "  - {id: a, run: x}",
+      "",
+    ].join("\n");
+    const def = readDefinition(text);
+    expect(def.trigger).toMatchObject({
+      on: "note",
+      events: ["create", "delete"],
+      paths: "Inbox/**",
+      tags: "todo",
+      matches: {
+        filters: {
+          and: [{ column: "file", op: "!hasProperty", value: "status" }],
+        },
+      },
+    });
+    def.trigger.events = ["rename"];
+    const out = writeDefinition(def, text);
+    expect(out).toContain("debounce: 5s");
+    expect(readDefinition(out).trigger).toMatchObject({ events: ["rename"] });
+  });
+
+  it("writes SQL criteria and a SQL query without the structured filter", () => {
+    const def = readDefinition(
+      "name: x\non: [manual]\nactions:\n  - {id: a, run: x}\n",
+    );
+    def.trigger = {
+      on: "note",
+      events: ["modify"],
+      matches: {
+        sql: "SELECT path FROM notes",
+        filters: { and: [] },
+        source: "sql",
+      },
+    };
+    let out = writeDefinition(def, "name: x\n");
+    expect(out).toContain("sql: SELECT path FROM notes");
+    expect(out).not.toContain("filters");
+    def.trigger = {
+      on: "query",
+      queryType: "sql",
+      sql: "SELECT path FROM notes",
+      filters: { and: [] },
+    };
+    out = writeDefinition(def, "name: x\n");
+    expect(readDefinition(out).trigger).toMatchObject({
+      queryType: "sql",
+      sql: "SELECT path FROM notes",
+    });
+    expect(out).not.toContain("filters");
+  });
+
+  it("round trips typed steps and keeps an unmodelled when list", () => {
+    const text = [
+      "name: x",
+      "on: [manual]",
+      "when:",
+      "  - event.path startsWith 'Inbox/'",
+      "actions:",
+      "  - id: wait",
+      "    uses: delay",
+      "    with: {duration: 30s}",
+      "  - id: hook",
+      "    uses: webhook",
+      "    with:",
+      "      url: https://example.com/h",
+      "      secret_ref: token",
+      "  - id: meta",
+      "    uses: set-metadata",
+      "    with: {set: {status: reviewed}, remove: [draft], only_if_missing: true}",
+      "",
+    ].join("\n");
+    const def = readDefinition(text);
+    expect(def.actions.map((a) => a.uses)).toEqual([
+      "delay",
+      "webhook",
+      "set-metadata",
+    ]);
+    expect(def.actions[2]!.inputs).toMatchObject({
+      set: "status: reviewed",
+      remove: "draft",
+      only_if_missing: true,
+    });
+    def.actions[0]!.inputs.duration = "1m";
+    const out = writeDefinition(def, text);
+    expect(out).toContain("duration: 1m");
+    expect(out).toContain("event.path startsWith");
+    expect(out).toContain("secret_ref: token");
+    expect(readDefinition(out).actions[2]!.inputs.set).toBe("status: reviewed");
+  });
+
+  it("drops the previous step keys when a step kind changes", () => {
+    const text =
+      "name: x\non: [manual]\nactions:\n  - id: a\n    run: echo hi\n    env: {A: b}\n";
+    const def = readDefinition(text);
+    def.actions[0] = {
+      ...def.actions[0]!,
+      uses: "delay",
+      inputs: { duration: "10s" },
+    };
+    const out = writeDefinition(def, text);
+    expect(out).not.toContain("run:");
+    expect(out).toContain("uses: delay");
+    expect(out).toContain("env:");
+    def.actions[0] = { ...def.actions[0]!, uses: "command", run: "ls" };
+    const back = writeDefinition(def, out);
+    expect(back).not.toContain("uses:");
+    expect(back).not.toContain("with:");
   });
 });

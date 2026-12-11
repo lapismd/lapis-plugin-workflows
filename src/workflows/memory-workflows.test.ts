@@ -106,3 +106,60 @@ describe("MemoryWorkflows", () => {
     expect((await port.runs())[0]!.status).toBe("cancelled");
   });
 });
+
+describe("typed steps and trigger bodies", () => {
+  const TYPED = (url: string, paths = "Inbox/**") =>
+    [
+      "name: Typed",
+      "on:",
+      "  - note:",
+      "      events: [create]",
+      `      paths: [${paths}]`,
+      "when:",
+      "  - event.path startsWith 'Inbox/'",
+      "actions:",
+      "  - id: wait",
+      "    uses: delay",
+      "    with: {duration: 1s}",
+      "  - id: hook",
+      "    uses: webhook",
+      `    with: {url: ${url}}`,
+      "",
+    ].join("\n");
+
+  it("lists a workflow whose steps use delay and webhook", async () => {
+    const port = memory({ ".lapis/workflows/t.yml": TYPED("https://a.test") });
+    const [item] = await port.list();
+    expect(item).toMatchObject({
+      name: "Typed",
+      triggers: ["note"],
+      actions: 2,
+    });
+    expect(item!.problem).toBeUndefined();
+  });
+
+  it("changes the fingerprint when a step body, trigger body or condition changes", async () => {
+    const fp = async (text: string) =>
+      (await memory({ ".lapis/workflows/t.yml": text }).list())[0]!.fingerprint;
+    const base = await fp(TYPED("https://a.test"));
+    expect(await fp(TYPED("https://b.test"))).not.toBe(base);
+    expect(await fp(TYPED("https://a.test", "Other/**"))).not.toBe(base);
+    expect(
+      await fp(TYPED("https://a.test").replace("Inbox/'", "Out/'")),
+    ).not.toBe(base);
+  });
+
+  it("runs typed steps and logs what each would do", async () => {
+    const port = memory({ ".lapis/workflows/t.yml": TYPED("https://a.test") });
+    const [item] = await port.list();
+    await port.approve(item!.name, item!.fingerprint!);
+    const run = await settle(port, await port.run(item!.name));
+    expect(run.status).toBe("completed");
+    const page = await port.evidence(run.id, 0);
+    const text = page.evidence
+      .map((e) => (e.data.kind === "log" ? e.data.text : ""))
+      .join("");
+    expect(text).toContain("waiting 1s");
+    expect(text).toContain("POST https://a.test");
+  });
+});

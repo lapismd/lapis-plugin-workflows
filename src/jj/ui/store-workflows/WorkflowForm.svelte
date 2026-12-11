@@ -10,6 +10,7 @@
     triggerLabel,
     actionLabel,
     MAX_ACTIONS,
+    newAction,
   } from "../../../workflows/lapis-definition";
   let {
     definition = $bindable(),
@@ -27,11 +28,11 @@
     inspector = true;
   }
   function add(index: number) {
-    definition.actions.splice(index, 0, {
-      id: `step-${crypto.randomUUID().slice(0, 4)}`,
-      run: "echo hello",
-      timeout_seconds: 300,
-    });
+    definition.actions.splice(
+      index,
+      0,
+      newAction("command", `step-${crypto.randomUUID().slice(0, 4)}`),
+    );
     select(index);
   }
   function move(index: number, direction: -1 | 1) {

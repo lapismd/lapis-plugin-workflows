@@ -108,15 +108,15 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - The in-memory adapter enforces approval, fingerprint conflicts, concurrency and cursor semantics like the native service.
 - A plugin with no port reports workflows unavailable.
 
-## LPW-REQ-012 — Query triggers use Bases filters
+## LPW-REQ-012 — Query triggers use metadata filters
 
-**Requirement.** A query trigger MUST be edited as a Bases filter with the Design Core filter builder and saved as the Bases `filters` group. The editor MUST be offered only while the Bases plugin is enabled; otherwise it MUST say why and stay read-only. Older `type` and `view` queries MUST be kept as written until a filter replaces them.
+**Requirement.** A query trigger MUST be edited as a metadata filter with the Design Core filter builder and saved as a Bases-compatible `filters` group. The editor MUST NOT depend on the Bases plugin, because the host evaluates the filter over its metadata index. Older `bases`, `type` and `view` queries MUST be kept as written until a filter replaces them.
 
 ### Acceptance details
 
-- The filter round-trips between the builder and the saved YAML, including formula conditions.
+- The filter round-trips between the builder and the saved YAML; a stored formula stays readable but cannot be added, and the editor says the host cannot evaluate it.
 - Mode, threshold and check interval are editable beside the filter and omitted when default.
-- With Bases disabled the notice shows and the fields are disabled.
+- The filter is editable with the Bases plugin disabled and the editor shows no Bases notice.
 
 ## LPW-REQ-013 — Native port adapter
 
@@ -180,3 +180,44 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 - The archive is staged from `dist` with `index.js` presented as the registry's `main.mjs`, the manifest entry path rewritten to match and nothing else changed, declaration files are left out and `pnpm registry:runtime:check` loads the archive signed with a disposable key.
 - Signing and submission run only in the approval-gated `registry-production` environment with the pinned release key; a manual dry run verifies and prepares in `registry-verification` without signing, uploading or dispatching.
 - The archive and its checksum are attached once and never replaced, and the `plugin_release` dispatch carries the coordinates read back from the published archive.
+
+## LPW-REQ-019 — Note event triggers
+
+**Requirement.** A note trigger MUST be edited as one or more of the created, modified, deleted and renamed events, with optional path globs and tags. At least one event MUST stay selected. Fields the form does not own inside the trigger MUST survive an edit.
+
+### Acceptance details
+
+- Events are switches, tags are chosen with an autocomplete fed by the vault's tags, and both round-trip through the YAML with the trigger summary listing the selected events.
+- Unmodelled keys inside the note trigger, such as `debounce`, are kept when the form rewrites it.
+- Switching the trigger kind starts a new trigger with that kind's defaults.
+
+## LPW-REQ-020 — Criteria as filters or SQL
+
+**Requirement.** A query trigger and a note trigger's per-note criteria MUST be editable as structured filters or as one read-only SQL query, switchable at any time. Only the active source MUST be saved, and the inactive one MUST stay in the form until the editor closes. Switching to SQL MUST start from the SQL for the current filter.
+
+### Acceptance details
+
+- Switching to SQL on an empty query shows SQL equivalent to the filter, and switching back keeps the filter.
+- A Run preview button appears only when the port can preview, lists matching notes with a count, and shows a rejected query's reason as an alert.
+- The in-memory preview rejects non-SELECT statements, several statements and tables outside the curated views, and labels its SQL results as sample data.
+
+## LPW-REQ-021 — Step types
+
+**Requirement.** A workflow step MUST be one of the types command, delay, webhook and set metadata. Each step type MUST have its own form, and changing a step's type MUST remove the previous type's keys without touching unrelated keys such as `env`. A workflow `when` list MUST survive form edits untouched.
+
+### Acceptance details
+
+- A `when` list in the file is kept when the form rewrites the definition.
+- Delay, webhook and set-metadata inputs round-trip through `uses` and `with`, and unknown `with` keys survive.
+- The webhook form explains the host allowlist, and header and property inputs use one `name: value` pair per line.
+- The in-memory adapter parses typed steps and includes triggers, conditions and step bodies in the approval fingerprint.
+
+## LPW-REQ-022 — Schedule editing
+
+**Requirement.** A schedule trigger MUST be edited as an interval or as a cron expression with the Design Core Cron Editor. The editor MUST offer a friendly mode and a raw cron mode, show a summary and the next runs, and save the timezone with the cron expression.
+
+### Acceptance details
+
+- Interval and Cron are switchable, and the file holds only the chosen one.
+- A common weekday expression such as `0 9 * * 1-5` opens in the friendly mode with its summary.
+- An expression the friendly mode cannot show opens in raw mode with an explanation.

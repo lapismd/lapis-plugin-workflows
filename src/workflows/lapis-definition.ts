@@ -3,8 +3,28 @@
  * Edits are applied to the existing YAML document so fields the form does not
  * model (`when`, `concurrency`, `env`, `retry`, further triggers) survive.
  */
-import { isMap, isSeq, parseDocument, type Document } from "yaml";
-import { readFilters, type BasesFilters } from "./bases-filters";
+import { isMap, isSeq, parseDocument, type Document, type YAMLMap } from "yaml";
+import { readFilters, type MetadataFilters } from "./metadata-filters";
+import {
+  defaultInputs,
+  readInputs,
+  splitList,
+  stepKind,
+  stepSummary,
+  writeInputs,
+  type StepInputs,
+  type StepKind,
+} from "./lapis-steps";
+
+export const noteEvents = ["create", "modify", "delete", "rename"] as const;
+export type NoteEvent = (typeof noteEvents)[number];
+/** Per-note criteria: a metadata filter or a read-only SQL query. */
+export type NoteCriteria = {
+  filters?: MetadataFilters;
+  sql?: string;
+  /** Which one is saved; the other stays in the form while editing. */
+  source: "filters" | "sql";
+};
 
 export const triggerKinds = ["manual", "schedule", "note", "query"] as const;
 export type TriggerKind = (typeof triggerKinds)[number];
@@ -14,17 +34,26 @@ export type FormTrigger = {
   /** schedule */
   cron?: string;
   every?: string;
-  /** note: comma separated globs */
+  timezone?: string;
+  /** note: events, comma separated globs and tags, and optional criteria */
+  events?: NoteEvent[];
   paths?: string;
-  /** query: a Bases filter, how often it is checked and when it fires */
-  filters?: BasesFilters;
+  tags?: string;
+  matches?: NoteCriteria;
+  /** query: a metadata filter or SQL, how often it is checked and when it fires */
+  queryType?: "metadata" | "bases" | "sql";
+  filters?: MetadataFilters;
+  sql?: string;
   mode?: "transition" | "nonempty" | "threshold";
   threshold?: number;
 };
 
 export type FormAction = {
   id: string;
+  /** A shell command for `command` steps. */
   run: string;
+  uses: StepKind;
+  inputs: StepInputs;
   /** Whole seconds; written back as `Ns`. */
   timeout_seconds?: number;
 };
@@ -36,6 +65,17 @@ export type FormDefinition = {
   actions: FormAction[];
 };
 
+export const newAction = (
+  uses: StepKind = "command",
+  id = "step",
+): FormAction => ({
+  id,
+  uses,
+  run: uses === "command" ? "echo hello" : "",
+  inputs: defaultInputs(uses),
+  timeout_seconds: 300,
+});
+
 export const MAX_ACTIONS = 32;
 const MAX_BYTES = 65536;
 
@@ -44,7 +84,7 @@ export function initialDefinition(): FormDefinition {
     name: "",
     enabled: true,
     trigger: { on: "manual" },
-    actions: [{ id: "step", run: "echo hello", timeout_seconds: 300 }],
+    actions: [newAction()],
   };
 }
 
@@ -54,12 +94,15 @@ export const triggerLabel = (t: FormTrigger) =>
     : t.on === "schedule"
       ? `Schedule ${t.cron ?? t.every ?? ""}`.trim()
       : t.on === "note"
-        ? "Note changed"
-        : t.filters
-          ? `Bases filter ${t.mode === "nonempty" ? "has matches" : t.mode === "threshold" ? `reaches ${t.threshold ?? 1}` : "gains a match"}`
-          : "Query condition met";
+        ? `Note ${(t.events?.length ? t.events : ["modify"]).join(", ")}`
+        : t.queryType === "sql"
+          ? "SQL query matches"
+          : t.filters
+            ? `Filter ${t.mode === "nonempty" ? "has matches" : t.mode === "threshold" ? `reaches ${t.threshold ?? 1}` : "gains a match"}`
+            : "Query condition met";
 
-export const actionLabel = (a: FormAction) => a.run.split("\n")[0] ?? "";
+export const actionLabel = (a: FormAction) =>
+  stepSummary(a.uses, a.run, a.inputs);
 
 function seconds(value: unknown): number | undefined {
   if (typeof value === "number") return value;
@@ -75,6 +118,16 @@ function seconds(value: unknown): number | undefined {
         : n;
 }
 
+function readCriteria(value: unknown): NoteCriteria | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as Record<string, unknown>;
+  const filters = readFilters(v.filters);
+  const sql = typeof v.sql === "string" ? v.sql : undefined;
+  return filters || sql !== undefined
+    ? { filters, sql, source: sql !== undefined ? "sql" : "filters" }
+    : undefined;
+}
+
 function triggerOf(value: unknown): FormTrigger {
   if (value === "manual") return { on: "manual" };
   if (value && typeof value === "object") {
@@ -86,16 +139,25 @@ function triggerOf(value: unknown): FormTrigger {
         on: "schedule",
         cron: b.cron as string | undefined,
         every: b.every as string | undefined,
+        timezone: typeof b.timezone === "string" ? b.timezone : undefined,
       };
     if (kind === "note")
       return {
         on: "note",
+        events: Array.isArray(b.events)
+          ? noteEvents.filter((e) => (b.events as unknown[]).includes(e))
+          : ["modify"],
         paths: Array.isArray(b.paths) ? b.paths.join(", ") : undefined,
+        tags: Array.isArray(b.tags) ? b.tags.join(", ") : undefined,
+        matches: readCriteria(b.matches),
       };
     if (kind === "query")
       return {
         on: "query",
+        queryType:
+          b.type === "sql" ? "sql" : b.type === "bases" ? "bases" : "metadata",
         filters: readFilters(b.filters),
+        sql: typeof b.sql === "string" ? b.sql : undefined,
         mode: ["nonempty", "threshold"].includes(String(b.mode))
           ? (b.mode as FormTrigger["mode"])
           : "transition",
@@ -138,9 +200,12 @@ export function readDefinition(text: string, draft = false): FormDefinition {
     if (!draft && (!id || ids.has(id)))
       throw Error(`Action ids must be unique (${id || "empty"})`);
     ids.add(id);
+    const uses = stepKind(a?.uses);
     return {
       id,
+      uses,
       run: typeof a?.run === "string" ? a.run : "",
+      inputs: readInputs(uses, a?.with),
       timeout_seconds: seconds(a?.timeout),
     };
   });
@@ -152,35 +217,111 @@ export function readDefinition(text: string, draft = false): FormDefinition {
   };
 }
 
-function triggerNode(t: FormTrigger): unknown {
-  const clean = (o: Record<string, unknown>) =>
-    Object.fromEntries(
-      Object.entries(o).filter(([, v]) => v !== undefined && v !== ""),
-    );
-  if (t.on === "manual") return "manual";
+const present = (v: unknown) =>
+  v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0);
+
+/** Sets known keys on `map`, deleting cleared ones and keeping every other key. */
+function merge(map: YAMLMap, values: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(values)) {
+    if (present(value)) map.set(key, value);
+    else map.delete(key);
+  }
+}
+
+function triggerBody(t: FormTrigger): [string, Record<string, unknown>] | null {
   if (t.on === "schedule")
-    return { schedule: clean({ cron: t.cron, every: t.every }) };
-  if (t.on === "note")
-    return {
-      note: clean({
-        events: ["modify"],
-        paths: t.paths
-          ? t.paths
-              .split(",")
-              .map((s) => s.trim())
-              .filter(Boolean)
-          : undefined,
-      }),
-    };
-  return {
-    query: clean({
-      type: "bases",
-      filters: t.filters,
-      mode: t.mode && t.mode !== "transition" ? t.mode : undefined,
-      threshold: t.mode === "threshold" ? t.threshold : undefined,
-      every: t.every,
-    }),
-  };
+    return ["schedule", { cron: t.cron, every: t.every, timezone: t.timezone }];
+  if (t.on === "note") {
+    const events = t.events?.length ? t.events : ["modify"];
+    const m = t.matches;
+    const matches = !m
+      ? undefined
+      : m.source === "sql"
+        ? { sql: m.sql ?? "" }
+        : m.filters
+          ? { filters: m.filters }
+          : undefined;
+    return [
+      "note",
+      {
+        events,
+        paths: splitList(t.paths),
+        tags: splitList(t.tags),
+        matches,
+      },
+    ];
+  }
+  if (t.on === "query") {
+    const sql = t.queryType === "sql";
+    return [
+      "query",
+      {
+        type: t.queryType ?? "metadata",
+        // Only the active source is written; the other stays out of the file.
+        filters: sql ? undefined : t.filters,
+        sql: sql ? t.sql : undefined,
+        mode: t.mode && t.mode !== "transition" ? t.mode : undefined,
+        threshold: t.mode === "threshold" ? t.threshold : undefined,
+        every: t.every,
+      },
+    ];
+  }
+  return null;
+}
+
+/** Updates the first trigger in place when its kind is unchanged. */
+function writeTrigger(doc: Document, t: FormTrigger) {
+  const on = doc.get("on");
+  const body = triggerBody(t);
+  const existing = isSeq(on) ? on.items[0] : undefined;
+  if (body && isMap(existing) && existing.items.length === 1) {
+    const [kind, values] = body;
+    const inner = existing.get(kind, true);
+    if (isMap(inner)) {
+      merge(inner, values);
+      return;
+    }
+  }
+  const node = doc.createNode(
+    body
+      ? {
+          [body[0]]: Object.fromEntries(
+            Object.entries(body[1]).filter(([, v]) => present(v)),
+          ),
+        }
+      : "manual",
+  );
+  if (isSeq(on) && on.items.length) on.items[0] = node;
+  else doc.set("on", doc.createNode([body ? { [body[0]]: {} } : "manual"]));
+  if (!(isSeq(on) && on.items.length)) {
+    const created = doc.get("on");
+    if (isSeq(created)) created.items[0] = node;
+  }
+}
+
+function writeAction(doc: Document, existing: unknown, a: FormAction): YAMLMap {
+  const node = isMap(existing)
+    ? existing
+    : (doc.createNode({}) as never as YAMLMap);
+  node.set("id", a.id);
+  if (a.uses === "command") {
+    node.delete("uses");
+    node.delete("with");
+    node.set("run", a.run);
+  } else {
+    node.delete("run");
+    node.set("uses", a.uses);
+    const prev = node.get("with", true);
+    const target = isMap(prev)
+      ? prev
+      : (doc.createNode({}) as never as YAMLMap);
+    merge(target, writeInputs(a.uses, a.inputs));
+    node.set("with", target);
+  }
+  if (a.timeout_seconds && a.timeout_seconds !== 300)
+    node.set("timeout", `${a.timeout_seconds}s`);
+  else node.delete("timeout");
+  return node;
 }
 
 /** Writes the form model into `base`, keeping everything the form does not own. */
@@ -190,25 +331,16 @@ export function writeDefinition(def: FormDefinition, base = ""): string {
   doc.set("name", def.name);
   if (def.enabled) doc.delete("enabled");
   else doc.set("enabled", false);
-  const on = doc.get("on");
-  const first = doc.createNode(triggerNode(def.trigger));
-  if (isSeq(on) && on.items.length) on.items[0] = first;
-  else doc.set("on", doc.createNode([triggerNode(def.trigger)]));
+  writeTrigger(doc, def.trigger);
   const actions = doc.get("actions");
   const items = isSeq(actions) ? actions.items : [];
-  const next = def.actions.map((a, i) => {
-    const existing =
-      items.find((n) => isMap(n) && n.get("id") === a.id) ?? items[i];
-    const node = isMap(existing)
-      ? existing
-      : (doc.createNode({}) as never as import("yaml").YAMLMap);
-    node.set("id", a.id);
-    node.set("run", a.run);
-    if (a.timeout_seconds && a.timeout_seconds !== 300)
-      node.set("timeout", `${a.timeout_seconds}s`);
-    else node.delete("timeout");
-    return node;
-  });
+  const next = def.actions.map((a, i) =>
+    writeAction(
+      doc,
+      items.find((n) => isMap(n) && n.get("id") === a.id) ?? items[i],
+      a,
+    ),
+  );
   doc.set("actions", doc.createNode(next));
   return doc.toString({ lineWidth: 0 });
 }
