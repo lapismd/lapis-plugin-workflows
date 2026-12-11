@@ -113,11 +113,14 @@
 .workflow-console .workflow-run-status[data-status="failed"] {
   background: var(--console-red);
 }
-.workflow-console .workflow-run-status[data-status="completed"] svg,
-.workflow-console .workflow-run-status[data-status="failed"] svg {
+/* The status component's scoped svg colour would otherwise win and paint a
+   dark glyph on the filled disc; keep the glyph white for contrast. The class
+   on the icon keeps this ahead of the scoped rule. */
+.workflow-console .workflow-run-status[data-status="completed"] svg.lucide-icon,
+.workflow-console .workflow-run-status[data-status="failed"] svg.lucide-icon {
   width: 12px;
   height: 12px;
-  color: var(--console-bg);
+  color: #fff;
   stroke-width: 2.5;
 }
 .workflow-console

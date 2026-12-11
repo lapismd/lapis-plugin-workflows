@@ -67,6 +67,8 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 - Appended evidence rows extend the visible log without duplicating earlier rows.
 - Logs keep their order across polling and reconnects.
+- Run detail stays pinned to the top corners of its pane so the Back and run action controls keep one position at every container width.
+- The log console stays legible: status glyphs on coloured discs and the highlighted log settings item keep readable contrast, and every settings item has a leading icon.
 
 ## LPW-REQ-008 — Controls
 

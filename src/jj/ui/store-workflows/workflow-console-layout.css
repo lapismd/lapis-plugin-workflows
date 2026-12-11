@@ -92,6 +92,9 @@
   min-width: 0;
 }
 .workflow-console-settings {
+  --ui-dropdown-menu-background: #1f212b;
+  --ui-dropdown-menu-foreground: #eeeff2;
+  --ui-dropdown-menu-border-color: #383c47;
   --popover: #1f212b;
   --popover-foreground: #eeeff2;
   --border: #383c47;

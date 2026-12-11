@@ -4,6 +4,9 @@
   import Settings from "@lucide/svelte/icons/settings";
   import Download from "@lucide/svelte/icons/download";
   import Refresh from "@lucide/svelte/icons/refresh-cw";
+  import Timer from "@lucide/svelte/icons/timer";
+  import Clock from "@lucide/svelte/icons/clock";
+  import Maximize from "@lucide/svelte/icons/maximize";
   import type { WorkflowEvidence } from "../../controller/workflow-types.js";
   let {
     seconds = $bindable(false),
@@ -40,13 +43,13 @@
   <Menu.Content align="end" class="workflow-console-settings">
     <Menu.Group>
       <Menu.CheckboxItem bind:checked={seconds} closeOnSelect={false}
-        >Show seconds</Menu.CheckboxItem
+        ><Timer aria-hidden="true" />Show seconds</Menu.CheckboxItem
       >
       <Menu.CheckboxItem bind:checked={timestamps} closeOnSelect={false}
-        >Show timestamps</Menu.CheckboxItem
+        ><Clock aria-hidden="true" />Show timestamps</Menu.CheckboxItem
       >
       <Menu.CheckboxItem bind:checked={fullscreen}
-        >Show full screen</Menu.CheckboxItem
+        ><Maximize aria-hidden="true" />Show full screen</Menu.CheckboxItem
       >
       <Menu.Separator />
       <Menu.Item disabled={downloading} onSelect={onDownload}
