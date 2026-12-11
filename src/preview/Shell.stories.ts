@@ -200,6 +200,40 @@ export const RunHistory: Story = {
   },
 };
 
+function channels(color: string): [number, number, number, number] {
+  const [r = 0, g = 0, b = 0, a = 1] = (color.match(/[\d.]+/g) ?? []).map(
+    Number,
+  );
+  return [r, g, b, a];
+}
+
+function luminance([r, g, b]: number[]): number {
+  const [lr = 0, lg = 0, lb = 0] = [r, g, b].map((value) => {
+    const unit = (value ?? 0) / 255;
+    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+}
+
+/** WCAG contrast of `foreground` over `background`, flattening alpha onto `base`. */
+function contrast(
+  foreground: string,
+  background: string,
+  base = "#000",
+): number {
+  const under = channels(base.startsWith("#") ? "0,0,0" : base);
+  const bg = channels(background);
+  const flat = (top: number[], below: number[]) =>
+    [0, 1, 2].map(
+      (i) =>
+        (top[i] ?? 0) * (top[3] ?? 1) + (below[i] ?? 0) * (1 - (top[3] ?? 1)),
+    );
+  const bottom = flat(bg, under);
+  const a = luminance(flat(channels(foreground), bottom));
+  const b = luminance(bottom);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 export const RerunFailedJobs: Story = {
   args: {
     options: { workflows: { stepDelayMs: 60, history: [...history] } },
@@ -222,6 +256,50 @@ export const RerunFailedJobs: Story = {
     await expect(
       await details.findByRole("button", { name: "Re-run all jobs" }),
     ).toBeVisible();
+    // Failed status discs keep a readable glyph in the dark console.
+    const failedDiscs = Array.from(
+      canvasElement.querySelectorAll<HTMLElement>(
+        '.workflow-console .workflow-run-status[data-status="failed"]',
+      ),
+    );
+    await expect(failedDiscs.length).toBeGreaterThan(0);
+    for (const disc of failedDiscs) {
+      const glyph = disc.querySelector("svg");
+      await expect(glyph).not.toBeNull();
+      await expect(
+        contrast(
+          getComputedStyle(glyph as SVGElement).color,
+          getComputedStyle(disc).backgroundColor,
+        ),
+      ).toBeGreaterThanOrEqual(3);
+    }
+    // The log settings menu is dark, iconned and readable while highlighted.
+    await userEvent.click(canvas.getByRole("button", { name: "Log settings" }));
+    const settings = await screen.findByRole("menu");
+    const items = [
+      ...within(settings).getAllByRole("menuitemcheckbox"),
+      ...within(settings).getAllByRole("menuitem"),
+    ];
+    await expect(items.length).toBe(4);
+    for (const item of items)
+      await expect(item.querySelector("svg")).not.toBeNull();
+    const target = within(settings).getByRole("menuitemcheckbox", {
+      name: "Show timestamps",
+    });
+    await userEvent.hover(target);
+    await waitFor(() => expect(target).toHaveAttribute("data-highlighted"));
+    const menuPaint = getComputedStyle(
+      settings.closest<HTMLElement>(".workflow-console-settings") ?? settings,
+    ).backgroundColor;
+    const lit = getComputedStyle(target);
+    await expect(
+      contrast(lit.color, lit.backgroundColor, menuPaint),
+    ).toBeGreaterThanOrEqual(4.5);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await waitFor(() =>
+      expect(document.body.style.pointerEvents).not.toBe("none"),
+    );
     await userEvent.click(
       details.getByRole("button", { name: "More re-run options" }),
     );

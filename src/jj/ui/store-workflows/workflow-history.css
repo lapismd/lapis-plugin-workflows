@@ -92,6 +92,21 @@
   margin: 0;
   color: var(--muted-foreground);
 }
+/* Pin the run detail to the pane's top corners so the Back control keeps one
+   top-left position at every container width instead of following a centred,
+   width-capped column. */
+.workflow-run-detail.community-projects__task-detail {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-block-start: 0.5rem;
+  padding-inline: 0.5rem;
+}
+:is(.workflow-run-detail, .workflow-page-skeleton[data-view="detail"])
+  .community-projects__task-detail-header {
+  margin-block-start: 0;
+  margin-inline: 0;
+}
 @media (max-width: 36rem) {
   .workflow-run-detail .community-projects__task-detail-header {
     grid-template-columns: auto minmax(0, 1fr);
