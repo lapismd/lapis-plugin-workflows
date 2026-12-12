@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+### Minor Changes
+
+- 75e20b8: Extend the workflow editor: note created, modified, deleted and renamed triggers with path, tag and per-note criteria, query and criteria editable as structured filters or read-only SQL with a Run preview, delay, webhook and set-metadata steps, and a friendlier cron editor with a raw mode. Metadata filters no longer require the Bases plugin. The native engine does not run these triggers and steps yet.
+
+### Patch Changes
+
+- 0d9d1c8: Polish the run detail: pin it to the top corners of its pane so the Back and run action controls keep one position at every container width, make the log settings menu dark with readable hover contrast and a leading icon on each item, and keep the failed and completed status glyphs readable on their coloured discs.
+
 ## 0.1.2
 
 ### Patch Changes
