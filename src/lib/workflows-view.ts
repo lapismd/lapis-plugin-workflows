@@ -1,11 +1,13 @@
 import { View, type WorkspaceLeaf } from "@lapis-notes/api";
 import { mount, unmount } from "svelte";
-import type { QueryCapability, QueryProperty } from "../workflows/bases-filters";
+import type {
+  QueryCapability,
+  QueryProperty,
+} from "../workflows/metadata-filters";
 import type { WorkflowsPort } from "../workflows/port";
 import WorkflowsShell from "../workflows/WorkflowsShell.svelte";
 
 export const WORKFLOWS_VIEW_TYPE = "workflows";
-const BASES_PLUGIN_ID = "bases";
 const PROPERTY_TYPES: readonly QueryProperty["type"][] = [
   "text",
   "multitext",
@@ -41,9 +43,26 @@ export class WorkflowsView extends View {
     return Promise.resolve();
   }
 
-  /** Bases filters need the Bases plugin; without it query triggers are off. */
-  private queryCapability(): QueryCapability | null {
-    if (!this.app.plugins.isPluginEnabled(BASES_PLUGIN_ID)) return null;
+  /** Tags used in the vault, without the leading hash, for suggestions. */
+  private vaultTags(): string[] {
+    const tags = new Set<string>();
+    for (const file of this.app.vault.getMarkdownFiles()) {
+      const cache = this.app.metadataCache.getFileCache(file);
+      for (const t of cache?.tags ?? []) tags.add(t.tag.replace(/^#/, ""));
+      const fm = cache?.frontmatter?.tags;
+      for (const t of Array.isArray(fm)
+        ? fm
+        : typeof fm === "string"
+          ? [fm]
+          : [])
+        tags.add(String(t).replace(/^#/, ""));
+      if (tags.size >= 500) break;
+    }
+    return [...tags].sort((a, b) => a.localeCompare(b));
+  }
+
+  /** The indexed vault properties; the host evaluates filters, not Bases. */
+  private queryCapability(): QueryCapability {
     const properties = Object.values(this.app.metadataTypeManager.properties)
       .map((property): QueryProperty => ({
         id: property.name,
@@ -51,9 +70,12 @@ export class WorkflowsView extends View {
         type: PROPERTY_TYPES.includes(property.type as QueryProperty["type"])
           ? (property.type as QueryProperty["type"])
           : "text",
+        icon: this.app.metadataTypeManager.registeredTypeWidgets?.[
+          property.type ?? ""
+        ]?.icon,
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
-    return { properties };
+    return { properties, tags: this.vaultTags() };
   }
 
   onload(): void {
@@ -65,7 +87,7 @@ export class WorkflowsView extends View {
     });
     this.component = mount(WorkflowsShell, {
       target: this.containerEl,
-      props: { port: this.port(), query: this.queryCapability() },
+      props: { port: this.port(), query: () => this.queryCapability() },
     }) as Record<string, unknown>;
   }
 

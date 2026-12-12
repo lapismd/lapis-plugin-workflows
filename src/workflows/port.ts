@@ -3,6 +3,7 @@
  * (`WorkflowValue` and friends) so a native adapter is a thin pass-through.
  * Hosts replace `MemoryWorkflows` with that adapter once wiring exists.
  */
+import type { MetadataFilters } from "./metadata-filters";
 import type { RunStatus } from "./model";
 
 export type WorkflowSummary = {
@@ -45,6 +46,17 @@ export type WorkflowEvidencePage = {
   finished: boolean;
 };
 
+/** A metadata filter or a read-only SQL query to try against the vault index. */
+export type CriteriaPreviewQuery = { filters?: MetadataFilters; sql?: string };
+
+export type CriteriaPreviewResult = {
+  /** Matching note paths, at most `limit`. */
+  paths: string[];
+  total: number;
+  /** True when a host without the metadata service answered with sample data. */
+  sample?: boolean;
+};
+
 export interface WorkflowsPort {
   list(): Promise<WorkflowSummary[]>;
   runs(workflow?: string): Promise<WorkflowRun[]>;
@@ -66,6 +78,15 @@ export interface WorkflowsPort {
   /** Definition source, read through the vault. */
   readSource(path: string): Promise<string>;
   writeSource(path: string, text: string): Promise<void>;
+  /**
+   * Tries a filter or SQL query against the metadata index without saving it.
+   * Optional: a port that cannot preview leaves the editor's Run preview off.
+   * Rejects with an `invalid` error that explains a rejected query.
+   */
+  preview?(
+    query: CriteriaPreviewQuery,
+    limit?: number,
+  ): Promise<CriteriaPreviewResult>;
 }
 
 /** A port failure the UI can show without parsing text. */

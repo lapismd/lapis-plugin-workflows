@@ -1,6 +1,10 @@
+import { parseDocument } from "yaml";
 import { isTerminal, type RunStatus } from "./model";
+import { previewCriteria, type NoteFixture } from "./memory-criteria";
 import {
   WorkflowsError,
+  type CriteriaPreviewQuery,
+  type CriteriaPreviewResult,
   type WorkflowEvidence,
   type WorkflowEvidenceData,
   type WorkflowEvidencePage,
@@ -30,13 +34,22 @@ export type MemoryWorkflowsOptions = {
   now?: () => number;
   /** At most this many runs run at once, as the native service does. */
   maxRunning?: number;
+  /** Notes the criteria preview searches. */
+  notes?: NoteFixture[];
 };
 
 type Parsed = {
   name: string;
   enabled: boolean;
   triggers: string[];
-  actions: { id: string; run: string }[];
+  actions: {
+    id: string;
+    run: string;
+    uses?: string;
+    with?: Record<string, unknown>;
+  }[];
+  /** Everything the approval fingerprint covers beyond names. */
+  signature: unknown;
 };
 
 type Stored = { run: WorkflowRun; evidence: WorkflowEvidence[] };
@@ -50,41 +63,65 @@ function digest(text: string): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-/** Reads only what the preview needs; the native engine owns real parsing. */
+/** Reads what the preview needs; the native engine owns real parsing. */
 export function parseDefinition(text: string): Parsed | string {
-  const name = /^name:\s*(.+)$/m.exec(text)?.[1]?.trim();
+  const doc = parseDocument(text, { uniqueKeys: true });
+  if (doc.errors.length) return doc.errors[0]!.message;
+  const value = doc.toJS({ maxAliasCount: 16 }) as Record<
+    string,
+    unknown
+  > | null;
+  if (!value || typeof value !== "object") return "Definition needs a name";
+  const name = typeof value.name === "string" ? value.name.trim() : "";
   if (!name) return "Definition needs a name";
-  const enabled = !/^enabled:\s*false\s*$/m.test(text);
-  const triggers: string[] = [];
-  const onBlock = /^on:\s*(?:\[([^\]]*)\]|\n((?:[ \t]+.*\n?)+))/m.exec(text);
-  if (onBlock?.[1] !== undefined) {
-    triggers.push(
-      ...onBlock[1]
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-    );
-  } else if (onBlock?.[2]) {
-    // Only the shallowest items are triggers; nested lists belong to them.
-    let indent: number | undefined;
-    for (const line of onBlock[2].split("\n")) {
-      const m = /^(\s*)-\s*([a-z_]+)/.exec(line);
-      if (!m) continue;
-      indent ??= m[1]!.length;
-      if (m[1]!.length === indent) triggers.push(m[2]!);
-    }
-  }
+  const enabled = value.enabled !== false;
+  const on = Array.isArray(value.on) ? value.on : [];
+  const triggers = on
+    .map((t) =>
+      typeof t === "string"
+        ? t
+        : t && typeof t === "object"
+          ? (Object.keys(t)[0] ?? "")
+          : "",
+    )
+    .filter(Boolean);
   if (!triggers.length) return "Definition needs at least one trigger";
-  const actions: { id: string; run: string }[] = [];
+  const raw = Array.isArray(value.actions) ? value.actions : [];
+  const actions: Parsed["actions"] = [];
   const ids = new Set<string>();
-  const pattern = /^\s*-\s*id:\s*(\S+)\s*\n\s+run:\s*(.+)$/gm;
-  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
-    if (ids.has(m[1]!)) return `duplicate action id ${m[1]}`;
-    ids.add(m[1]!);
-    actions.push({ id: m[1]!, run: m[2]!.trim() });
+  for (const item of raw as Record<string, unknown>[]) {
+    const id = String(item?.id ?? "");
+    if (!id) continue;
+    if (ids.has(id)) return `duplicate action id ${id}`;
+    ids.add(id);
+    const uses = typeof item.uses === "string" ? item.uses : undefined;
+    const run = typeof item.run === "string" ? item.run.trim() : "";
+    if (!uses && !run) continue;
+    const inputs =
+      item.with && typeof item.with === "object"
+        ? (item.with as Record<string, unknown>)
+        : undefined;
+    actions.push({ id, run, uses, with: inputs });
   }
   if (!actions.length) return "Definition needs at least one action";
-  return { name, enabled, triggers, actions };
+  return {
+    name,
+    enabled,
+    triggers,
+    actions,
+    signature: [on, value.when ?? null, raw],
+  };
+}
+
+/** The log line a scripted step prints in place of real work. */
+function describeStep(a: Parsed["actions"][number]): string {
+  const w = a.with ?? {};
+  if (a.uses === "delay") return `waiting ${String(w.duration ?? "")}`;
+  if (a.uses === "webhook")
+    return `${String(w.method ?? "POST")} ${String(w.url ?? "")}`;
+  if (a.uses === "set-metadata")
+    return `set metadata on ${String(w.path ?? "the event note")}`;
+  return `$ ${a.run}`;
 }
 
 /**
@@ -100,6 +137,7 @@ export class MemoryWorkflows implements WorkflowsPort {
   private readonly stepDelayMs: number;
   private readonly now: () => number;
   private readonly maxRunning: number;
+  private readonly notes: NoteFixture[];
   private nextId = 1;
 
   constructor(options: MemoryWorkflowsOptions = {}) {
@@ -109,6 +147,7 @@ export class MemoryWorkflows implements WorkflowsPort {
     this.stepDelayMs = options.stepDelayMs ?? 400;
     this.now = options.now ?? Date.now;
     this.maxRunning = options.maxRunning ?? 4;
+    this.notes = options.notes ?? [];
     for (const seed of options.history ?? []) this.seed(seed);
   }
 
@@ -180,9 +219,7 @@ export class MemoryWorkflows implements WorkflowsPort {
         problem: entry.parsed,
       } satisfies WorkflowSummary;
     }
-    const fingerprint = digest(
-      JSON.stringify([entry.parsed.triggers, entry.parsed.actions]),
-    );
+    const fingerprint = digest(JSON.stringify(entry.parsed.signature));
     return {
       name: entry.parsed.name,
       path: entry.path,
@@ -274,7 +311,7 @@ export class MemoryWorkflows implements WorkflowsPort {
   }
 
   /** Each action runs as a step; a command containing `fail` exits non-zero. */
-  private script(item: Stored, actions: { id: string; run: string }[]): void {
+  private script(item: Stored, actions: Parsed["actions"]): void {
     item.run.status = "running";
     const queue = [...actions];
     const next = (): void => {
@@ -288,9 +325,9 @@ export class MemoryWorkflows implements WorkflowsPort {
           kind: "log",
           step: action.id,
           stream: "stdout",
-          text: `$ ${action.run}\n`,
+          text: `${describeStep(action)}\n`,
         });
-        if (/\bfail\b/.test(action.run)) {
+        if (/\bfail\b/.test(action.run + JSON.stringify(action.with ?? {}))) {
           this.append(item, {
             kind: "log",
             step: action.id,
@@ -385,6 +422,17 @@ export class MemoryWorkflows implements WorkflowsPort {
     return text === undefined
       ? Promise.reject(new WorkflowsError("not_found", "File does not exist"))
       : Promise.resolve(text);
+  }
+
+  preview(
+    query: CriteriaPreviewQuery,
+    limit = 20,
+  ): Promise<CriteriaPreviewResult> {
+    try {
+      return Promise.resolve(previewCriteria(this.notes, query, limit));
+    } catch (error) {
+      return Promise.reject(error);
+    }
   }
 
   writeSource(path: string, text: string): Promise<void> {

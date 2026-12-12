@@ -30,7 +30,7 @@ The runtime plugin ID is `workflows`. Package version: `@lapis-notes/lapis-plugi
 - **Command approval** that shows the exact source before a workflow may run. Changing a definition requires approval again.
 - **Run history** with status, trigger, duration and vault, filtered by trigger or status.
 - **Run details** with each step's streamed logs, cancel, and re-run of all or failed jobs.
-- **Editor** with a form for triggers and steps beside the YAML source. Query triggers use a Bases filter and a check interval, and step commands use a bash code editor. Invalid YAML stays editable but is never saved.
+- **Editor** with a form for triggers and steps beside the YAML source. Triggers cover manual runs, schedules with a friendly cron editor, note created, modified, deleted and renamed events with optional per-note criteria, and metadata queries written as structured filters or read-only SQL. Steps can run a command, wait, call a webhook or set note metadata. Filters do not need the Bases plugin. Invalid YAML stays editable but is never saved.
 - **Movable view** that works in the main area, a sidebar, a group or the bottom panel.
 
 ## Using Workflows
@@ -42,7 +42,7 @@ name: Notify on overdue tasks
 enabled: true
 on:
   - query:
-      type: bases
+      type: metadata
       filters:
         and:
           - { column: file, op: hasTag, value: [task] }
@@ -70,7 +70,10 @@ Then open one of the stories at <http://localhost:7048>:
 - [Workflow definitions](http://localhost:7048/?path=/story/plugins-workflows-shell--definitions)
 - [Run history](http://localhost:7048/?path=/story/plugins-workflows-shell--run-history)
 - [Approve, run and watch logs](http://localhost:7048/?path=/story/plugins-workflows-shell--approve-run-and-watch-logs)
-- [Query trigger with a Bases filter](http://localhost:7048/?path=/story/plugins-workflows-shell--query-trigger-uses-bases-filter)
+- [Query trigger as filters or SQL](http://localhost:7048/?path=/story/plugins-workflows-editor--query-filter-or-sql)
+- [Note events and criteria](http://localhost:7048/?path=/story/plugins-workflows-editor--note-events-and-criteria)
+- [Cron schedule editor](http://localhost:7048/?path=/story/plugins-workflows-editor--cron-schedule-editor)
+- [Step types](http://localhost:7048/?path=/story/plugins-workflows-editor--step-types)
 - [Unavailable host](http://localhost:7048/?path=/story/plugins-workflows-shell--unavailable)
 
 Every successful CI run uploads the static Storybook as an artifact.

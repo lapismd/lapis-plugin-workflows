@@ -27,15 +27,17 @@
   options={[
     { value: "manual", label: "Run manually", Icon: Play },
     { value: "schedule", label: "On a schedule", Icon: Clock },
-    { value: "note", label: "Note changed", Icon: FileText },
+    { value: "note", label: "A note changes", Icon: FileText },
     { value: "query", label: "Query condition met", Icon: Search },
   ]}
   onChange={(on) => {
     definition.trigger =
       on === "schedule"
         ? { on, every: "1h" }
-        : on === "query"
-          ? { on, mode: "transition" }
-          : { on: on as TriggerKind };
+        : on === "note"
+          ? { on, events: ["create"] }
+          : on === "query"
+            ? { on, queryType: "metadata", mode: "transition", every: "5m" }
+            : { on: on as TriggerKind };
   }}
 />

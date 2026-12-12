@@ -6,13 +6,13 @@ onlyBuiltDependencies:
   - "@parcel/watcher"
 # Dev-only: @lapis-notes/ui@0.2.9 and @lapis-notes/search@0.1.15 still pin
 # design-core 0.14, which duplicates @lapis-notes/api in the type graph. Remove
-# once first-party releases consume design-core 0.15.
+# once first-party releases consume design-core 0.17.
 overrides:
-  "@lapismd/design-core": "~0.15.0"
+  "@lapismd/design-core": "~0.17.0"
   # sigstore 4.1.1 reaches vulnerable glob/minimatch through cacache; Tasks
   # uses the same patched ranges.
   glob: ">=14.0.6 <15"
   minimatch: ">=11.0.10 <12"
 peerDependencyRules:
   allowedVersions:
-    "@lapismd/design-core": "^0.15.0"
+    "@lapismd/design-core": "^0.17.0"

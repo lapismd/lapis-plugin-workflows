@@ -74,7 +74,6 @@ actions:
 `;
 
 const options = {
-  bases: true,
   files: { ".lapis/workflows/broken.yml": JOURNAL_WORKFLOW },
   workflows: { stepDelayMs: 60, history: [...history] },
 };
