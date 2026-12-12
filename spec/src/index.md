@@ -228,3 +228,13 @@ release qualification remain required.
 - Interval and Cron are switchable, and the file holds only the chosen one.
 - A common weekday expression such as `0 9 * * 1-5` opens in the friendly mode with its summary.
 - An expression the friendly mode cannot show opens in raw mode with an explanation.
+
+## LPW-REQ-023 — Native criteria preview
+
+**Requirement.** The native adapter MUST implement the port's criteria preview through the host's `criteria_preview` command, sending filters or SQL as the criteria and returning the matching paths, total and truncation flag. A rejected query MUST surface as an `invalid` port error that keeps the server's reason.
+
+### Acceptance details
+
+- SQL wins over filters when both are present, and an empty query is rejected without a host call.
+- The editor's Run preview uses the same port method for the in-memory and native adapters, and says when only the first paths are shown.
+- The package depends on `@lapis-notes/api` `^0.12.0`, which types the command.

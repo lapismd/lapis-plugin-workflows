@@ -6,6 +6,8 @@
 import type { NativeWorkflows } from "@lapis-notes/api/native-workflows";
 import {
   WorkflowsError,
+  type CriteriaPreviewQuery,
+  type CriteriaPreviewResult,
   type WorkflowEvidencePage,
   type WorkflowRun,
   type WorkflowsPort,
@@ -21,13 +23,18 @@ export type SourceStore = {
 };
 
 const CODES = ["not_found", "conflict", "busy", "invalid", "unsupported"];
+/** Protocol codes that name the same failure as a port code. */
+const ALIASES: Record<string, WorkflowsError["code"]> = {
+  invalid_request: "invalid",
+  invalid_argument: "invalid",
+};
 const DIRECTORY = ".lapis/workflows";
 
 function failure(error: unknown): WorkflowsError {
   if (error instanceof WorkflowsError) return error;
   const raw = (error as { code?: unknown } | null)?.code;
   const text = typeof raw === "string" ? raw.toLowerCase() : "";
-  const code = CODES.find((c) => c === text);
+  const code = CODES.find((c) => c === text) ?? ALIASES[text];
   const message = error instanceof Error ? error.message : String(error);
   return new WorkflowsError(
     (code as WorkflowsError["code"] | undefined) ?? "invalid",
@@ -56,7 +63,13 @@ export class NativeWorkflowsPort implements WorkflowsPort {
   ) {}
 
   private async call<
-    K extends "workflows" | "runs" | "started" | "evidence" | "done",
+    K extends
+      | "workflows"
+      | "runs"
+      | "started"
+      | "evidence"
+      | "criteria_preview"
+      | "done",
   >(command: Parameters<NativeWorkflows["call"]>[0], kind: K) {
     try {
       const value = await this.native.call(command);
@@ -109,6 +122,28 @@ export class NativeWorkflowsPort implements WorkflowsPort {
 
   async revoke(workflow: string): Promise<void> {
     await this.call({ kind: "revoke", workflow }, "done");
+  }
+
+  /** Runs the criteria read-only on the host; nothing is saved or started. */
+  async preview(
+    query: CriteriaPreviewQuery,
+    limit?: number,
+  ): Promise<CriteriaPreviewResult> {
+    const sql = query.sql?.trim();
+    if (!sql && !query.filters)
+      throw new WorkflowsError("invalid", "Nothing to preview");
+    const criteria = sql
+      ? ({ kind: "sql", sql } as const)
+      : ({ kind: "filters", filters: query.filters } as const);
+    const { preview } = await this.call(
+      { kind: "criteria_preview", criteria, limit },
+      "criteria_preview",
+    );
+    return {
+      paths: preview.paths,
+      total: preview.total,
+      truncated: preview.truncated,
+    };
   }
 
   async readSource(path: string): Promise<string> {

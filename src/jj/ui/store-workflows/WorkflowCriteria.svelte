@@ -139,6 +139,8 @@
             {result.total}
             {result.total === 1 ? "note matches" : "notes match"}{result.sample
               ? " (sample data)"
+              : ""}{result.truncated
+              ? `, showing the first ${result.paths.length}`
               : ""}
           </p>
           {#if result.paths.length}

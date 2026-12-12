@@ -53,6 +53,8 @@ export type CriteriaPreviewResult = {
   /** Matching note paths, at most `limit`. */
   paths: string[];
   total: number;
+  /** True when more notes matched than `paths` holds. */
+  truncated?: boolean;
   /** True when a host without the metadata service answered with sample data. */
   sample?: boolean;
 };
