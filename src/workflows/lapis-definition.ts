@@ -219,12 +219,15 @@ export function readDefinition(text: string, draft = false): FormDefinition {
     if (!draft && (!id || ids.has(id)))
       throw Error(`Action ids must be unique (${id || "empty"})`);
     ids.add(id);
-    const uses = stepKind(a?.uses);
+    // The step-level `plugin-action` map is canonical (LN-PLUG-182); the
+    // older `uses: plugin-action` with `with` form is read as the same step.
+    const stepLevel = isPluginActionMap(a?.["plugin-action"]);
+    const uses = stepLevel ? "plugin-action" : stepKind(a?.uses);
     return {
       id,
       uses,
       run: typeof a?.run === "string" ? a.run : "",
-      inputs: readInputs(uses, a?.with),
+      inputs: readInputs(uses, stepLevel ? a["plugin-action"] : a?.with),
       timeout_seconds: seconds(a?.timeout),
     };
   });
@@ -320,11 +323,59 @@ function writeTrigger(doc: Document, t: FormTrigger) {
   }
 }
 
+function isPluginActionMap(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Writes a plugin action in the canonical step-level form. A step still in the
+ * older `uses: plugin-action` form stays exactly as written while its inputs
+ * are unchanged, and while its `with` holds keys the form does not own, so an
+ * unrelated save never alters a step's approved text. Returns false when the
+ * generic `uses`/`with` writer must handle it.
+ */
+function writePluginAction(
+  doc: Document,
+  node: YAMLMap,
+  a: FormAction,
+): boolean {
+  if (node.get("uses") === "plugin-action") {
+    const withMap = node.get("with", true);
+    const raw = isMap(withMap)
+      ? (withMap.toJSON() as Record<string, unknown>)
+      : {};
+    const owned = Object.keys(raw).every(
+      (k) => k === "action" || k === "input",
+    );
+    if (!owned) return false;
+    if (
+      JSON.stringify(readInputs("plugin-action", raw)) ===
+      JSON.stringify(a.inputs)
+    )
+      return true;
+  }
+  node.delete("run");
+  node.delete("uses");
+  node.delete("with");
+  const prev = node.get("plugin-action", true);
+  const target = isMap(prev) ? prev : (doc.createNode({}) as never as YAMLMap);
+  merge(target, writeInputs("plugin-action", a.inputs));
+  node.set("plugin-action", target);
+  return true;
+}
+
 function writeAction(doc: Document, existing: unknown, a: FormAction): YAMLMap {
   const node = isMap(existing)
     ? existing
     : (doc.createNode({}) as never as YAMLMap);
   node.set("id", a.id);
+  if (a.uses === "plugin-action" && writePluginAction(doc, node, a)) {
+    if (a.timeout_seconds && a.timeout_seconds !== 300)
+      node.set("timeout", `${a.timeout_seconds}s`);
+    else node.delete("timeout");
+    return node;
+  }
+  if (a.uses !== "plugin-action") node.delete("plugin-action");
   // A new step type must not inherit the previous type's `with` keys.
   if (node.get("uses") !== (a.uses === "command" ? undefined : a.uses))
     node.delete("with");
