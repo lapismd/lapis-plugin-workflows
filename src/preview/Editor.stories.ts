@@ -27,6 +27,11 @@ const options = {
   workflows: { stepDelayMs: 60 },
 };
 
+// CodeMirror selects all with Cmd+A on macOS and Ctrl+A everywhere else.
+const SELECT_ALL = /Mac|iPhone|iPad/.test(navigator.platform)
+  ? "Meta"
+  : "Control";
+
 async function ready(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   await waitFor(
@@ -161,7 +166,9 @@ export const SqlCriteriaPreview: Story = {
       name: "Note criteria SQL",
     });
     await userEvent.click(sql);
-    await userEvent.keyboard("{Meta>}a{/Meta}DROP TABLE notes");
+    await userEvent.keyboard(
+      `{${SELECT_ALL}>}a{/${SELECT_ALL}}DROP TABLE notes`,
+    );
     await userEvent.click(
       inspector.getByRole("button", { name: "Run preview" }),
     );
@@ -170,7 +177,7 @@ export const SqlCriteriaPreview: Story = {
     );
     await userEvent.click(sql);
     await userEvent.keyboard(
-      "{Meta>}a{/Meta}SELECT path FROM notes WHERE path LIKE 'Inbox/%'",
+      `{${SELECT_ALL}>}a{/${SELECT_ALL}}SELECT path FROM notes WHERE path LIKE 'Inbox/%'`,
     );
     await userEvent.click(
       inspector.getByRole("button", { name: "Run preview" }),
