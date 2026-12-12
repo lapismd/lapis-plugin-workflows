@@ -4,6 +4,13 @@ This standalone repository owns the Workflows plugin runtime ID, its view and th
 
 ## LPW-REQ-001 — Plugin identity
 
+Dependency version-only changes and recognized lockfile refreshes MAY omit
+canonical specification edits for every author. The validator MUST inspect
+content against every parent; new or removed dependencies, scripts, package
+contracts and implementation changes retain their mapped specification gates.
+Manifests and lockfiles own current dependency versions. Functional checks and
+release qualification remain required.
+
 **Requirement.** The package MUST expose a first-party external plugin with the stable `workflows` ID that is disabled by default.
 
 ### Acceptance details

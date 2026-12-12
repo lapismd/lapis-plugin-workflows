@@ -49,6 +49,7 @@ export default defineConfig(headingRequirements(), {
       },
     },
     specFirst: {
+      dependencyUpdates: true,
       mode: "mapped",
       canonicalPattern: "^spec/src/index\\.md$",
       protected: [protectedFiles],
