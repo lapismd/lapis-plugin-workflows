@@ -77,7 +77,7 @@
     "@lapis-notes/search": "^0.1.15",
     "@lapis-notes/ui": "^0.2.9",
     "@lapis-notes/workspace": "^0.4.17",
-    "@lapismd/design-core": "~0.15.0",
+    "@lapismd/design-core": "~0.17.0",
     "@lapismd/mira": "~0.2.0",
     "@lapismd/spec-validator": "^0.2.1",
     "@lapismd/storybook-addon-visual-delta": "0.1.5",
