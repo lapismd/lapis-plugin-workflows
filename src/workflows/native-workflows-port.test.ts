@@ -123,4 +123,31 @@ describe("NativeWorkflowsPort", () => {
       message: "unknown column nope",
     });
   });
+
+  it("lists the plugin triggers the host registered and never registers", async () => {
+    const trigger = {
+      plugin_id: "lapis-comments",
+      id: "comments.added",
+      title: "Comment added",
+      source: { glob: ".lapis/comments/*.json" },
+      rule: { kind: "array-item-added", path: "comments[]", key: "id" },
+      payload: { threadId: { from: "$item.threadId", type: "string" } },
+    };
+    const call = vi.fn(async () => ({
+      kind: "plugin_triggers" as const,
+      triggers: [trigger],
+    }));
+    const port = new NativeWorkflowsPort(
+      { call } as unknown as NativeWorkflows,
+      store(),
+    );
+    expect(await port.pluginTriggers()).toEqual([trigger]);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(call).toHaveBeenCalledWith({ kind: "plugin_triggers" });
+    const wrong = new NativeWorkflowsPort(
+      { call: async () => ({ kind: "done" }) } as unknown as NativeWorkflows,
+      store(),
+    );
+    await expect(wrong.pluginTriggers()).rejects.toBeInstanceOf(WorkflowsError);
+  });
 });

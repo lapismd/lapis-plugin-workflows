@@ -8,6 +8,7 @@ export const stepKinds = [
   "delay",
   "webhook",
   "set-metadata",
+  "plugin-action",
 ] as const;
 export type StepKind = (typeof stepKinds)[number];
 
@@ -24,6 +25,7 @@ export const stepLabels: Record<StepKind, string> = {
   delay: "Wait",
   webhook: "Call a webhook",
   "set-metadata": "Set note metadata",
+  "plugin-action": "Plugin action",
 };
 
 /** Flat form values; maps are `key: value` lines, lists are comma separated. */
@@ -37,6 +39,9 @@ export type StepInputs = {
   set?: string;
   remove?: string;
   only_if_missing?: boolean;
+  /** plugin-action: the declared action id and its typed input values. */
+  action?: string;
+  input?: Record<string, unknown>;
 };
 
 export const stepKind = (uses: unknown): StepKind =>
@@ -92,6 +97,14 @@ export function readInputs(kind: StepKind, raw: unknown): StepInputs {
       remove: Array.isArray(w.remove) ? w.remove.join(", ") : undefined,
       only_if_missing: w.only_if_missing === true,
     };
+  if (kind === "plugin-action")
+    return {
+      action: text(w.action),
+      input:
+        w.input && typeof w.input === "object" && !Array.isArray(w.input)
+          ? { ...(w.input as Record<string, unknown>) }
+          : {},
+    };
   return {};
 }
 
@@ -123,6 +136,17 @@ export function writeInputs(
       remove: list(i.remove),
       only_if_missing: i.only_if_missing ? true : undefined,
     };
+  if (kind === "plugin-action") {
+    const input = Object.fromEntries(
+      Object.entries(i.input ?? {}).filter(
+        ([, v]) => v !== undefined && v !== "",
+      ),
+    );
+    return {
+      action: i.action || undefined,
+      input: Object.keys(input).length ? input : undefined,
+    };
+  }
   return {};
 }
 
@@ -130,6 +154,7 @@ export function defaultInputs(kind: StepKind): StepInputs {
   if (kind === "delay") return { duration: "30s" };
   if (kind === "webhook") return { url: "", method: "POST" };
   if (kind === "set-metadata") return { set: "status: reviewed" };
+  if (kind === "plugin-action") return { action: "", input: {} };
   return {};
 }
 
@@ -148,5 +173,6 @@ export function stepSummary(
     ];
     return `Set ${keys.join(", ") || "metadata"}`;
   }
+  if (kind === "plugin-action") return `Run ${i.action || "a plugin action"}`;
   return run.split("\n")[0] ?? "";
 }

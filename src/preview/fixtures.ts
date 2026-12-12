@@ -1,3 +1,10 @@
+import type {
+  PluginTriggerDeclaration,
+  PluginTriggerPayloadField,
+  PluginTriggerRule,
+} from "@lapis-notes/api/native-workflows";
+import type { KnownPluginAction } from "../workflows/memory-workflows";
+import type { PluginActionInput } from "../workflows/plugin-capability";
 import type { NoteFixture } from "../workflows/memory-criteria";
 
 /** Fictional review vault: workflow definitions as they would be stored. */
@@ -139,3 +146,126 @@ export function previewFiles(): Record<string, string> {
     ...previewNoteFiles(),
   };
 }
+
+/**
+ * A fictional comments plugin: the manifest contributions an enabled plugin
+ * declares (LN-PLUG-176 and LN-PLUG-181). Nothing here is plugin code.
+ */
+export const COMMENTS_PLUGIN_ID = "lapis-comments";
+
+type TriggerContribution = {
+  id: string;
+  title: string;
+  description?: string;
+  source: { glob: string };
+  rule: PluginTriggerRule;
+  payload: Record<string, PluginTriggerPayloadField>;
+};
+
+export const COMMENTS_TRIGGERS: TriggerContribution[] = [
+  {
+    id: "comments.added",
+    title: "Comment added",
+    description: "A comment is added to a note's thread.",
+    source: { glob: ".lapis/comments/*.json" },
+    rule: { kind: "array-item-added", path: "comments[]", key: "id" },
+    payload: {
+      notePath: { from: "$file.path", type: "string" },
+      threadId: { from: "$item.threadId", type: "string" },
+      commentId: { from: "$item.id", type: "string" },
+      authorId: { from: "$item.authorId", type: "string" },
+    },
+  },
+  {
+    id: "comments.resolved",
+    title: "Thread resolved",
+    description: "A comment thread is marked resolved.",
+    source: { glob: ".lapis/comments/*.json" },
+    rule: {
+      kind: "field-changed",
+      path: "comments[]",
+      key: "id",
+      field: "resolved",
+      to: true,
+    },
+    payload: {
+      notePath: { from: "$file.path", type: "string" },
+      threadId: { from: "$item.threadId", type: "string" },
+    },
+  },
+];
+
+export const COMMENTS_ACTIONS: {
+  id: string;
+  operation: string;
+  title: string;
+  description?: string;
+  input: Record<string, PluginActionInput>;
+}[] = [
+  {
+    id: "comments.reply",
+    operation: "reply",
+    title: "Reply to a comment",
+    description: "Adds a reply to a comment thread.",
+    input: {
+      threadId: {
+        type: "string",
+        required: true,
+        description: "The thread to reply in.",
+      },
+      text: { type: "string", required: true, description: "The reply." },
+    },
+  },
+  {
+    id: "comments.snooze",
+    operation: "snooze",
+    title: "Snooze a thread",
+    input: {
+      threadId: { type: "string", required: true },
+      days: { type: "number", description: "How many days to snooze." },
+      notify: { type: "boolean", description: "Tell the thread's author." },
+    },
+  },
+];
+
+/** The registrations the host sends the engine for the enabled comments plugin. */
+export const COMMENTS_DECLARATIONS: PluginTriggerDeclaration[] =
+  COMMENTS_TRIGGERS.map((trigger) => ({
+    plugin_id: COMMENTS_PLUGIN_ID,
+    ...trigger,
+  }));
+
+export const COMMENTS_KNOWN_ACTIONS: KnownPluginAction[] = COMMENTS_ACTIONS.map(
+  ({ id, input }) => ({ id, input }),
+);
+
+export const REPLY_TO_COMMENTS_WORKFLOW = `name: Reply to new comments
+enabled: true
+on:
+  - plugin:
+      trigger: comments.added
+      where: event.payload.authorId != 'me'
+actions:
+  - id: reply
+    uses: plugin-action
+    with:
+      action: comments.reply
+      input:
+        threadId: \${{ event.payload.threadId }}
+        text: Thanks, looking now.
+`;
+
+/** Names a trigger and an action no enabled plugin declares any more. */
+export const STALE_PLUGIN_WORKFLOW = `name: Archive resolved threads
+enabled: true
+on:
+  - plugin:
+      trigger: comments.archived
+actions:
+  - id: archive
+    uses: plugin-action
+    with:
+      action: comments.archive
+      input:
+        threadId: \${{ event.payload.threadId }}
+`;

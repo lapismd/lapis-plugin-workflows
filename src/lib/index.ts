@@ -17,7 +17,11 @@ export {
   MemoryWorkflows,
   parseDefinition,
 } from "../workflows/memory-workflows";
-export type { MemoryWorkflowsOptions } from "../workflows/memory-workflows";
+export type {
+  KnownPluginAction,
+  MemoryWorkflowsOptions,
+  SimulatedOccurrence,
+} from "../workflows/memory-workflows";
 export {
   WorkflowsError,
   type WorkflowEvidence,

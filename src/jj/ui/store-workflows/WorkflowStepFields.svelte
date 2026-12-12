@@ -15,6 +15,9 @@
   import FileText from "@lucide/svelte/icons/file-text";
   import StoreSettingsIcon from "../store-settings/StoreSettingsIcon.svelte";
   import WorkflowCommand from "./WorkflowCommand.svelte";
+  import { pluginCapabilityReader } from "../../../workflows/plugin-capability";
+  import WorkflowPluginAction from "./WorkflowPluginAction.svelte";
+  import Plug from "@lucide/svelte/icons/plug";
   import WorkflowSelect from "./WorkflowSelect.svelte";
   import { formatInterval, intervalSeconds } from "../../../workflows/interval";
   import {
@@ -37,6 +40,7 @@
     delay: Timer,
     webhook: Globe,
     "set-metadata": Tag,
+    "plugin-action": Plug,
   } as const;
 
   function changeKind(next: string) {
@@ -44,9 +48,12 @@
     if (uses === action.uses) return;
     action.uses = uses;
     action.inputs = defaultInputs(uses);
+    if (uses === "plugin-action")
+      action.inputs.action = readPlugins().actions?.[0]?.id ?? "";
     if (uses === "command" && !action.run) action.run = "echo hello";
   }
   const readCapability = queryCapabilityReader();
+  const readPlugins = pluginCapabilityReader();
   // The vault's properties are not reactive: re-read them when a field gains focus.
   let stamp = $state(0);
   const properties = $derived.by(() => {
@@ -182,6 +189,8 @@
       {disabled}
     /></Field.Field
   >
+{:else if action.uses === "plugin-action"}
+  <WorkflowPluginAction {id} bind:action {disabled} />
 {:else}
   <Field.Field orientation="horizontal" class="store-settings__option-row"
     ><Field.Content

@@ -3,6 +3,7 @@
  * (`WorkflowValue` and friends) so a native adapter is a thin pass-through.
  * Hosts replace `MemoryWorkflows` with that adapter once wiring exists.
  */
+import type { PluginTriggerDeclaration } from "@lapis-notes/api/native-workflows";
 import type { MetadataFilters } from "./metadata-filters";
 import type { RunStatus } from "./model";
 
@@ -89,6 +90,12 @@ export interface WorkflowsPort {
     query: CriteriaPreviewQuery,
     limit?: number,
   ): Promise<CriteriaPreviewResult>;
+  /**
+   * The plugin triggers the host registered with the engine (LN-PLUG-183).
+   * Optional: a port that cannot list them leaves the editor unable to tell an
+   * unknown trigger from a known one, so it raises no problem.
+   */
+  pluginTriggers?(): Promise<PluginTriggerDeclaration[]>;
 }
 
 /** A port failure the UI can show without parsing text. */

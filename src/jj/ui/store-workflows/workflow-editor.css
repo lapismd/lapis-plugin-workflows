@@ -474,3 +474,39 @@
 .workflow-fields {
   display: contents;
 }
+
+.workflow-problem,
+.workflow-hint {
+  margin: 0;
+  padding: 0.25rem 0;
+  font-size: 0.8125rem;
+}
+.workflow-problem {
+  color: var(--ui-destructive-foreground, #b91c1c);
+}
+.workflow-hint {
+  color: var(--muted-foreground);
+}
+.workflow-payload {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+}
+.workflow-payload__title {
+  color: var(--muted-foreground);
+}
+.workflow-payload ul {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.workflow-payload li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.workflow-payload li span {
+  color: var(--muted-foreground);
+}

@@ -3,6 +3,7 @@ import Play from "@lucide/svelte/icons/play";
 import Clock from "@lucide/svelte/icons/clock";
 import FileText from "@lucide/svelte/icons/file-text";
 import Search from "@lucide/svelte/icons/search";
+import Plug from "@lucide/svelte/icons/plug";
 
 /** Lapis triggers (LN-PLUG-152) in the jj-store card tile treatment. */
 export const workflowTriggerIcons = {
@@ -10,6 +11,7 @@ export const workflowTriggerIcons = {
   schedule: Clock,
   note: FileText,
   query: Search,
+  plugin: Plug,
 };
 
 const when = {
@@ -17,6 +19,7 @@ const when = {
   schedule: "On a schedule",
   note: "When a note changes",
   query: "When a query condition is met",
+  plugin: "When a plugin event occurs",
 };
 
 /** Display the recorded trigger and step count; never infer execution. */

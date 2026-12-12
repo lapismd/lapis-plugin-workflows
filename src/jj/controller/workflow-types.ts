@@ -14,7 +14,9 @@ export type WorkflowRunStatus =
   | "skipped";
 
 /** Lapis triggers (LN-PLUG-152). */
-export type WorkflowTrigger = { on: "manual" | "schedule" | "note" | "query" };
+export type WorkflowTrigger = {
+  on: "manual" | "schedule" | "note" | "query" | "plugin";
+};
 export type WorkflowExecutor = { type: "command"; name: string };
 export type WorkflowAction = {
   id: string;

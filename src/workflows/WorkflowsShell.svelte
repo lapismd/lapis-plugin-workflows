@@ -7,13 +7,17 @@
   import { UNAVAILABLE_ON_HOST } from "./model";
   import type { QueryCapability } from "./metadata-filters";
   import type { WorkflowsPort } from "./port";
+  import type { PluginActionInfo } from "./plugin-capability";
   import { provideQueryCapability } from "./query-capability";
   import WorkflowsPage from "./WorkflowsPage.svelte";
 
   let {
     port,
     query = { properties: [] },
+    pluginActions,
   }: {
+    /** Actions enabled plugins declare in their manifests, read when needed. */
+    pluginActions?: () => PluginActionInfo[];
     /** Vault properties offered to the filter editors; a function is read live. */
     query?: QueryCapability | (() => QueryCapability);
     /** The host's workflows port; absent means the host runs no workflows. */
@@ -68,6 +72,7 @@
             <DefinitionEditor
               port={bound}
               path={editing}
+              {pluginActions}
               onClose={() => (editing = undefined)}
             />
           {/if}

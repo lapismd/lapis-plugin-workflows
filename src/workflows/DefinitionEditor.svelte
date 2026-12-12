@@ -20,12 +20,18 @@
     type FormDefinition,
   } from "./lapis-definition";
   import type { WorkflowsPort } from "./port";
+  import {
+    providePluginCapability,
+    type PluginActionInfo,
+  } from "./plugin-capability";
+  import type { PluginTriggerDeclaration } from "@lapis-notes/api/native-workflows";
 
   let {
     port,
     path,
     onClose,
     onRun,
+    pluginActions,
   }: {
     port: WorkflowsPort;
     /** Definition to edit; null starts a new workflow file. */
@@ -33,7 +39,17 @@
     onClose(): void;
     /** Starts a run of the saved definition. */
     onRun?(path: string): void;
+    /** Actions enabled plugins declare; read live. Absent when unknown. */
+    pluginActions?: () => PluginActionInfo[];
   } = $props();
+
+  // Null until the host lists its registered triggers, and for a host that
+  // cannot: the form then cannot tell an unknown trigger from a known one.
+  let pluginTriggers = $state<PluginTriggerDeclaration[] | null>(null);
+  providePluginCapability(() => ({
+    triggers: pluginTriggers,
+    actions: pluginActions?.() ?? null,
+  }));
 
   let target = $state("");
   let original = $state("");
@@ -49,6 +65,10 @@
   const id = $props.id();
 
   onMount(async () => {
+    void port
+      .pluginTriggers?.()
+      .then((triggers) => (pluginTriggers = triggers))
+      .catch(() => (pluginTriggers = null));
     try {
       if (path) {
         target = path;

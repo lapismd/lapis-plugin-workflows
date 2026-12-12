@@ -3,6 +3,8 @@ import {
   readDefinition,
   writeDefinition,
   initialDefinition,
+  actionLabel,
+  triggerLabel,
 } from "./lapis-definition";
 
 const SRC = `name: Notify
@@ -245,5 +247,111 @@ describe("lapis definition form model", () => {
     const back = writeDefinition(def, out);
     expect(back).not.toContain("uses:");
     expect(back).not.toContain("with:");
+  });
+
+  it("round trips a plugin trigger and keeps keys it does not model", () => {
+    const text = [
+      "name: x",
+      "on:",
+      "  - plugin:",
+      "      trigger: comments.added",
+      "      where: event.payload.authorId != 'me'",
+      "      debounce: 2s",
+      "  - manual",
+      "actions:",
+      "  - id: a",
+      "    run: echo hi",
+      "",
+    ].join("\n");
+    const def = readDefinition(text);
+    expect(def.trigger).toMatchObject({
+      on: "plugin",
+      trigger: "comments.added",
+      where: "event.payload.authorId != 'me'",
+    });
+    expect(triggerLabel(def.trigger)).toBe("Plugin event comments.added");
+    def.trigger.trigger = "comments.resolved";
+    def.trigger.where = "  ";
+    const out = writeDefinition(def, text);
+    expect(out).toContain("trigger: comments.resolved");
+    expect(out).not.toContain("where:");
+    expect(out).toContain("debounce: 2s");
+    expect(out).toContain("- manual");
+    expect(readDefinition(out).trigger.where).toBeUndefined();
+  });
+
+  it("writes a new plugin trigger from a manual one", () => {
+    const text = "name: x\non: [manual]\nactions:\n  - id: a\n    run: ls\n";
+    const def = readDefinition(text);
+    def.trigger = { on: "plugin", trigger: "comments.added", where: "" };
+    const out = writeDefinition(def, text);
+    expect(out).toContain("plugin:");
+    expect(readDefinition(out).trigger).toMatchObject({
+      on: "plugin",
+      trigger: "comments.added",
+    });
+  });
+
+  it("round trips a plugin-action step with typed input and unknown keys", () => {
+    const text = [
+      "name: x",
+      "on: [manual]",
+      "actions:",
+      "  - id: reply",
+      "    uses: plugin-action",
+      "    env: {A: b}",
+      "    with:",
+      "      action: comments.reply",
+      "      input:",
+      "        threadId: ${{ event.payload.threadId }}",
+      "        count: 3",
+      "        notify: true",
+      "        legacy: kept",
+      "      retry_hint: keep-me",
+      "",
+    ].join("\n");
+    const def = readDefinition(text);
+    const step = def.actions[0]!;
+    expect(step.uses).toBe("plugin-action");
+    expect(step.inputs.action).toBe("comments.reply");
+    expect(step.inputs.input).toEqual({
+      threadId: "${{ event.payload.threadId }}",
+      count: 3,
+      notify: true,
+      legacy: "kept",
+    });
+    step.inputs.input = { ...step.inputs.input, count: 4 };
+    delete step.inputs.input!.notify;
+    const out = writeDefinition(def, text);
+    expect(out).toContain("count: 4");
+    expect(out).not.toContain("notify");
+    expect(out).toContain("legacy: kept");
+    expect(out).toContain("retry_hint: keep-me");
+    expect(out).toContain("env:");
+    expect(actionLabel(readDefinition(out).actions[0]!)).toBe(
+      "Run comments.reply",
+    );
+  });
+
+  it("removes plugin-action keys when the step type changes", () => {
+    const text = [
+      "name: x",
+      "on: [manual]",
+      "actions:",
+      "  - id: a",
+      "    uses: plugin-action",
+      "    with: {action: comments.reply, input: {text: hi}}",
+      "",
+    ].join("\n");
+    const def = readDefinition(text);
+    def.actions[0] = {
+      ...def.actions[0]!,
+      uses: "delay",
+      inputs: { duration: "10s" },
+    };
+    const out = writeDefinition(def, text);
+    expect(out).toContain("duration: 10s");
+    expect(out).not.toContain("comments.reply");
+    expect(out).not.toContain("input");
   });
 });
