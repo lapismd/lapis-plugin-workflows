@@ -26,7 +26,13 @@ export type NoteCriteria = {
   source: "filters" | "sql";
 };
 
-export const triggerKinds = ["manual", "schedule", "note", "query"] as const;
+export const triggerKinds = [
+  "manual",
+  "schedule",
+  "note",
+  "query",
+  "plugin",
+] as const;
 export type TriggerKind = (typeof triggerKinds)[number];
 
 export type FormTrigger = {
@@ -46,6 +52,9 @@ export type FormTrigger = {
   sql?: string;
   mode?: "transition" | "nonempty" | "threshold";
   threshold?: number;
+  /** plugin: a contributed trigger id and an optional condition over `event` */
+  trigger?: string;
+  where?: string;
 };
 
 export type FormAction = {
@@ -95,11 +104,13 @@ export const triggerLabel = (t: FormTrigger) =>
       ? `Schedule ${t.cron ?? t.every ?? ""}`.trim()
       : t.on === "note"
         ? `Note ${(t.events?.length ? t.events : ["modify"]).join(", ")}`
-        : t.queryType === "sql"
-          ? "SQL query matches"
-          : t.filters
-            ? `Filter ${t.mode === "nonempty" ? "has matches" : t.mode === "threshold" ? `reaches ${t.threshold ?? 1}` : "gains a match"}`
-            : "Query condition met";
+        : t.on === "plugin"
+          ? `Plugin event ${t.trigger || "(choose one)"}`
+          : t.queryType === "sql"
+            ? "SQL query matches"
+            : t.filters
+              ? `Filter ${t.mode === "nonempty" ? "has matches" : t.mode === "threshold" ? `reaches ${t.threshold ?? 1}` : "gains a match"}`
+              : "Query condition met";
 
 export const actionLabel = (a: FormAction) =>
   stepSummary(a.uses, a.run, a.inputs);
@@ -164,9 +175,17 @@ function triggerOf(value: unknown): FormTrigger {
         threshold: typeof b.threshold === "number" ? b.threshold : undefined,
         every: typeof b.every === "string" ? b.every : undefined,
       };
+    if (kind === "plugin")
+      return {
+        on: "plugin",
+        trigger: typeof b.trigger === "string" ? b.trigger : "",
+        where: typeof b.where === "string" ? b.where : undefined,
+      };
     if (kind === "manual") return { on: "manual" };
   }
-  throw Error("Choose a supported trigger: manual, schedule, note or query");
+  throw Error(
+    "Choose a supported trigger: manual, schedule, note, query or plugin",
+  );
 }
 
 function document(text: string): Document {
@@ -251,6 +270,8 @@ function triggerBody(t: FormTrigger): [string, Record<string, unknown>] | null {
       },
     ];
   }
+  if (t.on === "plugin")
+    return ["plugin", { trigger: t.trigger, where: t.where?.trim() }];
   if (t.on === "query") {
     const sql = t.queryType === "sql";
     return [
@@ -304,6 +325,9 @@ function writeAction(doc: Document, existing: unknown, a: FormAction): YAMLMap {
     ? existing
     : (doc.createNode({}) as never as YAMLMap);
   node.set("id", a.id);
+  // A new step type must not inherit the previous type's `with` keys.
+  if (node.get("uses") !== (a.uses === "command" ? undefined : a.uses))
+    node.delete("with");
   if (a.uses === "command") {
     node.delete("uses");
     node.delete("with");

@@ -42,9 +42,14 @@ function status(value: RunStatus): WorkflowRunStatus {
 
 function triggerOf(summary: WorkflowSummary) {
   const first = summary.triggers[0];
-  return first === "schedule" || first === "note" || first === "query"
+  return first === "schedule" ||
+    first === "note" ||
+    first === "query" ||
+    first === "plugin"
     ? first
-    : "manual";
+    : first?.startsWith("plugin:")
+      ? "plugin"
+      : "manual";
 }
 
 export type PortTransportOptions = {

@@ -163,3 +163,129 @@ describe("typed steps and trigger bodies", () => {
     expect(text).toContain("POST https://a.test");
   });
 });
+
+describe("plugin triggers and actions", () => {
+  const trigger = {
+    plugin_id: "lapis-comments",
+    id: "comments.added",
+    title: "Comment added",
+    source: { glob: ".lapis/comments/*.json" },
+    rule: { kind: "array-item-added" as const, path: "comments[]", key: "id" },
+    payload: { authorId: { from: "$item.authorId", type: "string" as const } },
+  };
+  const actions = [
+    {
+      id: "comments.reply",
+      input: {
+        text: { type: "string" as const, required: true },
+        count: { type: "number" as const },
+      },
+    },
+  ];
+  const wf = (on: string, step = "    run: echo hi", when = "") =>
+    `name: P\non:\n${on}\n${when}actions:\n  - id: a\n${step}\n`;
+  const PLUGIN = "  - plugin:\n      trigger: comments.added";
+  function plugged(files: Record<string, string>) {
+    const port = new MemoryWorkflows({
+      files,
+      stepDelayMs: 1,
+      pluginTriggers: [trigger],
+      pluginActions: actions,
+    });
+    adapters.push(port);
+    return port;
+  }
+
+  it("lists the registered triggers", async () => {
+    expect(await plugged({}).pluginTriggers()).toEqual([trigger]);
+  });
+
+  it("marks an unknown trigger, action or mistyped input as a problem", async () => {
+    const problem = async (text: string) =>
+      (await plugged({ ".lapis/workflows/p.yml": text }).list())[0]!.problem;
+    expect(await problem(wf("  - plugin:\n      trigger: gone.event"))).toMatch(
+      /Unknown plugin trigger gone\.event/,
+    );
+    const step = (w: string) => `    uses: plugin-action\n    with: ${w}`;
+    expect(await problem(wf(PLUGIN, step("{action: gone.act}")))).toMatch(
+      /Unknown plugin action gone\.act/,
+    );
+    expect(
+      await problem(wf(PLUGIN, step("{action: comments.reply, input: {}}"))),
+    ).toMatch(/needs input text/);
+    expect(
+      await problem(
+        wf(PLUGIN, step("{action: comments.reply, input: {text: 3}}")),
+      ),
+    ).toMatch(/must be a string/);
+    expect(
+      await problem(
+        wf(PLUGIN, step("{action: comments.reply, input: {text: a, x: 1}}")),
+      ),
+    ).toMatch(/no input x/);
+    expect(
+      await problem(
+        wf(
+          PLUGIN,
+          step("{action: comments.reply, input: {text: a, count: 2}}"),
+        ),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("does not run a definition with a problem", async () => {
+    const port = plugged({
+      ".lapis/workflows/p.yml": wf("  - plugin:\n      trigger: gone.event"),
+    });
+    await expect(port.run("p.yml")).rejects.toBeInstanceOf(WorkflowsError);
+    await expect(
+      port.firePluginTrigger("gone.event", {}),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("runs approved listeners and skips a false condition or missing approval", async () => {
+    const port = plugged({
+      ".lapis/workflows/a.yml": wf(
+        PLUGIN + "\n      where: event.payload.authorId != 'me'",
+      ).replace("name: P", "name: Others"),
+      ".lapis/workflows/b.yml": wf(PLUGIN).replace("name: P", "name: Any"),
+      ".lapis/workflows/c.yml": wf("  - manual").replace(
+        "name: P",
+        "name: Manual",
+      ),
+    });
+    for (const w of await port.list())
+      if (w.name !== "Any") await port.approve(w.name, w.fingerprint!);
+    const ids = await port.firePluginTrigger("comments.added", {
+      authorId: "me",
+    });
+    expect(ids).toHaveLength(2);
+    const runs = await port.runs();
+    const byName = Object.fromEntries(runs.map((r) => [r.workflow, r]));
+    expect(byName.Others).toMatchObject({
+      status: "skipped",
+      trigger: "plugin:comments.added",
+    });
+    expect(byName.Any!.status).toBe("skipped");
+    expect(byName.Manual).toBeUndefined();
+    const again = await port.firePluginTrigger("comments.added", {
+      authorId: "you",
+    });
+    expect((await settle(port, again[0]!)).status).toBe("completed");
+  });
+
+  it("raises scripted occurrences", async () => {
+    const port = new MemoryWorkflows({
+      files: { ".lapis/workflows/b.yml": wf(PLUGIN) },
+      stepDelayMs: 1,
+      pluginTriggers: [trigger],
+      occurrences: [{ trigger: "comments.added", payload: {}, afterMs: 1 }],
+    });
+    adapters.push(port);
+    for (let i = 0; i < 100 && !(await port.runs()).length; i++)
+      await new Promise((r) => setTimeout(r, 2));
+    expect((await port.runs())[0]).toMatchObject({
+      trigger: "plugin:comments.added",
+    });
+  });
+});

@@ -3,7 +3,10 @@
  * plugin port. Commands pass straight through; definition sources travel
  * through the vault because the engine only reads them.
  */
-import type { NativeWorkflows } from "@lapis-notes/api/native-workflows";
+import type {
+  NativeWorkflows,
+  PluginTriggerDeclaration,
+} from "@lapis-notes/api/native-workflows";
 import {
   WorkflowsError,
   type CriteriaPreviewQuery,
@@ -69,6 +72,7 @@ export class NativeWorkflowsPort implements WorkflowsPort {
       | "started"
       | "evidence"
       | "criteria_preview"
+      | "plugin_triggers"
       | "done",
   >(command: Parameters<NativeWorkflows["call"]>[0], kind: K) {
     try {
@@ -144,6 +148,12 @@ export class NativeWorkflowsPort implements WorkflowsPort {
       total: preview.total,
       truncated: preview.truncated,
     };
+  }
+
+  /** Lists what the host registered; the host, not this plugin, registers them. */
+  async pluginTriggers(): Promise<PluginTriggerDeclaration[]> {
+    return (await this.call({ kind: "plugin_triggers" }, "plugin_triggers"))
+      .triggers;
   }
 
   async readSource(path: string): Promise<string> {

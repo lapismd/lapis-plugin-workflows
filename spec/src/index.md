@@ -237,4 +237,45 @@ release qualification remain required.
 
 - SQL wins over filters when both are present, and an empty query is rejected without a host call.
 - The editor's Run preview uses the same port method for the in-memory and native adapters, and says when only the first paths are shown.
-- The package depends on `@lapis-notes/api` `^0.12.0`, which types the command.
+- The package depends on `@lapis-notes/api` `^0.13.0`, which types the command and the plugin trigger commands.
+
+## LPW-REQ-024 — Plugin trigger and action definitions
+
+**Requirement.** The definition form model MUST read and write `on: - plugin: { trigger, where? }` and the `plugin-action` step `{ action, input? }` of LN-PLUG-182. Edits MUST preserve every other key, including unknown `input` entries and other triggers.
+
+### Acceptance details
+
+- A plugin trigger's `trigger` and `where` round-trip, and clearing `where` removes the key.
+- A `plugin-action` step keeps its `action` and typed `input` values, and changing its step type removes them.
+- Keys the form does not model, inside the trigger, the step and `input`, survive an edit.
+
+## LPW-REQ-025 — Plugin trigger editing
+
+**Requirement.** The trigger picker MUST offer a plugin event that selects one of the triggers the host registered. The editor MUST show the chosen trigger's title, description and payload fields, and a `where` condition over `event`. A trigger the host does not list MUST appear as a definition problem.
+
+### Acceptance details
+
+- The select lists each registered trigger by title and shows its payload names and types.
+- The `where` field is a plain text condition saved only when filled.
+- A saved trigger that is not listed stays selected and shows an alert saying it is unavailable.
+- A host that cannot list plugin triggers raises no unavailable alert.
+
+## LPW-REQ-026 — Plugin action step editing
+
+**Requirement.** The step type picker MUST offer a plugin action chosen from the actions that enabled plugins declare in their manifests. The step form MUST edit each declared input by its type and mark required inputs. A saved action that no enabled plugin declares MUST appear as a definition problem.
+
+### Acceptance details
+
+- Actions come from valid `workflowActions` contributions of enabled plugins only.
+- String, number and boolean inputs use a text field, a number field and a switch, and a required one is marked.
+- A saved action that is not declared stays selected and shows an alert saying it is unavailable.
+
+## LPW-REQ-027 — Plugin trigger port and preview
+
+**Requirement.** The native adapter MUST list the host's registered plugin triggers through `plugin_triggers`, and MUST NOT register triggers itself, because the host registers enabled plugins' declarations (LN-PLUG-183). The in-memory adapter MUST simulate registered triggers so stories can exercise occurrences and definition problems.
+
+### Acceptance details
+
+- The adapter returns the listed declarations and rejects a reply of the wrong kind.
+- The in-memory adapter marks a definition with an unknown plugin trigger or action as a problem that does not run.
+- A simulated occurrence starts a run only for enabled, approved definitions whose `where` holds, and records the others as skipped.

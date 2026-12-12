@@ -1,5 +1,7 @@
+import type { PluginTriggerDeclaration } from "@lapis-notes/api/native-workflows";
 import { parseDocument } from "yaml";
 import { isTerminal, type RunStatus } from "./model";
+import type { PluginActionInput } from "./plugin-capability";
 import { previewCriteria, type NoteFixture } from "./memory-criteria";
 import {
   WorkflowsError,
@@ -12,6 +14,26 @@ import {
   type WorkflowsPort,
   type WorkflowSummary,
 } from "./port";
+
+/** An action the engine knows because an enabled plugin declared it. */
+export type KnownPluginAction = {
+  id: string;
+  input?: Record<string, PluginActionInput>;
+};
+
+/** A plugin trigger occurrence the preview raises on its own. */
+export type SimulatedOccurrence = {
+  trigger: string;
+  payload: Record<string, unknown>;
+  /** Delay after the adapter starts, in milliseconds. */
+  afterMs?: number;
+};
+
+/** What the engine accepts from plugins (LN-PLUG-182). */
+export type PluginRegistry = {
+  triggers: ReadonlySet<string>;
+  actions: ReadonlyMap<string, KnownPluginAction>;
+};
 
 /** A finished run to show in history before anything is started. */
 export type SeededRun = {
@@ -36,12 +58,20 @@ export type MemoryWorkflowsOptions = {
   maxRunning?: number;
   /** Notes the criteria preview searches. */
   notes?: NoteFixture[];
+  /** Plugin triggers the host registered with the engine. */
+  pluginTriggers?: PluginTriggerDeclaration[];
+  /** Plugin actions the engine knows from manifests. */
+  pluginActions?: KnownPluginAction[];
+  /** Occurrences raised once after the adapter starts. */
+  occurrences?: SimulatedOccurrence[];
 };
 
 type Parsed = {
   name: string;
   enabled: boolean;
   triggers: string[];
+  /** Ids named by `plugin` triggers, with their conditions. */
+  plugin: { trigger: string; where?: string }[];
   actions: {
     id: string;
     run: string;
@@ -64,7 +94,10 @@ function digest(text: string): string {
 }
 
 /** Reads what the preview needs; the native engine owns real parsing. */
-export function parseDefinition(text: string): Parsed | string {
+export function parseDefinition(
+  text: string,
+  plugins?: PluginRegistry,
+): Parsed | string {
   const doc = parseDocument(text, { uniqueKeys: true });
   if (doc.errors.length) return doc.errors[0]!.message;
   const value = doc.toJS({ maxAliasCount: 16 }) as Record<
@@ -86,6 +119,23 @@ export function parseDefinition(text: string): Parsed | string {
     )
     .filter(Boolean);
   if (!triggers.length) return "Definition needs at least one trigger";
+  const plugin: Parsed["plugin"] = [];
+  for (const entry of on) {
+    if (!entry || typeof entry !== "object" || !("plugin" in entry)) continue;
+    const body = (entry as { plugin?: unknown }).plugin;
+    const id =
+      body && typeof body === "object"
+        ? (body as Record<string, unknown>).trigger
+        : undefined;
+    if (typeof id !== "string" || !id)
+      return "A plugin trigger needs a trigger id";
+    if (plugins && !plugins.triggers.has(id))
+      return `Unknown plugin trigger ${id}`;
+    const where = (body as Record<string, unknown>).where;
+    if (where !== undefined && typeof where !== "string")
+      return `The condition of plugin trigger ${id} must be text`;
+    plugin.push({ trigger: id, where });
+  }
   const raw = Array.isArray(value.actions) ? value.actions : [];
   const actions: Parsed["actions"] = [];
   const ids = new Set<string>();
@@ -101,6 +151,10 @@ export function parseDefinition(text: string): Parsed | string {
       item.with && typeof item.with === "object"
         ? (item.with as Record<string, unknown>)
         : undefined;
+    if (uses === "plugin-action" && plugins) {
+      const problem = pluginActionProblem(plugins, id, inputs);
+      if (problem) return problem;
+    }
     actions.push({ id, run, uses, with: inputs });
   }
   if (!actions.length) return "Definition needs at least one action";
@@ -108,9 +162,73 @@ export function parseDefinition(text: string): Parsed | string {
     name,
     enabled,
     triggers,
+    plugin,
     actions,
     signature: [on, value.when ?? null, raw],
   };
+}
+
+const TYPE_OF = (v: unknown) => (v === null ? "null" : typeof v);
+
+/** An unknown action, an undeclared or missing input, or a mistyped value. */
+function pluginActionProblem(
+  plugins: PluginRegistry,
+  step: string,
+  inputs: Record<string, unknown> | undefined,
+): string | undefined {
+  const name = inputs?.action;
+  if (typeof name !== "string" || !name)
+    return `Step ${step} needs a plugin action`;
+  const known = plugins.actions.get(name);
+  if (!known) return `Unknown plugin action ${name}`;
+  const given =
+    inputs?.input && typeof inputs.input === "object"
+      ? (inputs.input as Record<string, unknown>)
+      : {};
+  const declared = known.input ?? {};
+  for (const [key, value] of Object.entries(given)) {
+    const spec = declared[key];
+    if (!spec) return `Plugin action ${name} has no input ${key}`;
+    // A template is resolved by the engine when the run starts.
+    if (typeof value === "string" && value.includes("${{")) continue;
+    if (TYPE_OF(value) !== spec.type)
+      return `Input ${key} of ${name} must be a ${spec.type}`;
+  }
+  for (const [key, spec] of Object.entries(declared))
+    if (spec.required && given[key] === undefined)
+      return `Plugin action ${name} needs input ${key}`;
+  return undefined;
+}
+
+const clause = /^(event(?:\.[A-Za-z_][\w]*)+)\s*(==|!=)\s*(.+)$/;
+
+/**
+ * Evaluates the small condition subset the preview understands: equality and
+ * inequality over `event` joined by `&&`. The native engine owns the language.
+ */
+export function evaluateWhere(
+  where: string,
+  event: { payload: Record<string, unknown> },
+): boolean {
+  return where.split("&&").every((part) => {
+    const m = clause.exec(part.trim());
+    if (!m) throw Error("Unsupported condition");
+    const path = m[1]!.split(".").slice(1);
+    let value: unknown = event;
+    for (const key of path)
+      value = (value as Record<string, unknown> | undefined)?.[key];
+    const raw = m[3]!.trim();
+    const literal = /^'.*'$|^".*"$/.test(raw)
+      ? raw.slice(1, -1)
+      : raw === "true"
+        ? true
+        : raw === "false"
+          ? false
+          : Number.isFinite(Number(raw))
+            ? Number(raw)
+            : raw;
+    return m[2] === "==" ? value === literal : value !== literal;
+  });
 }
 
 /** The log line a scripted step prints in place of real work. */
@@ -119,6 +237,8 @@ function describeStep(a: Parsed["actions"][number]): string {
   if (a.uses === "delay") return `waiting ${String(w.duration ?? "")}`;
   if (a.uses === "webhook")
     return `${String(w.method ?? "POST")} ${String(w.url ?? "")}`;
+  if (a.uses === "plugin-action")
+    return `plugin action ${String(w.action ?? "")} ${JSON.stringify(w.input ?? {})}`;
   if (a.uses === "set-metadata")
     return `set metadata on ${String(w.path ?? "the event note")}`;
   return `$ ${a.run}`;
@@ -138,6 +258,8 @@ export class MemoryWorkflows implements WorkflowsPort {
   private readonly now: () => number;
   private readonly maxRunning: number;
   private readonly notes: NoteFixture[];
+  private readonly triggers: PluginTriggerDeclaration[];
+  private readonly registry: PluginRegistry;
   private nextId = 1;
 
   constructor(options: MemoryWorkflowsOptions = {}) {
@@ -148,7 +270,19 @@ export class MemoryWorkflows implements WorkflowsPort {
     this.now = options.now ?? Date.now;
     this.maxRunning = options.maxRunning ?? 4;
     this.notes = options.notes ?? [];
+    this.triggers = options.pluginTriggers ?? [];
+    this.registry = {
+      triggers: new Set(this.triggers.map((t) => t.id)),
+      actions: new Map((options.pluginActions ?? []).map((a) => [a.id, a])),
+    };
     for (const seed of options.history ?? []) this.seed(seed);
+    for (const occurrence of options.occurrences ?? []) {
+      const timer = setTimeout(() => {
+        this.timers.delete(timer);
+        void this.firePluginTrigger(occurrence.trigger, occurrence.payload);
+      }, occurrence.afterMs ?? 200);
+      this.timers.add(timer);
+    }
   }
 
   private seed(seed: SeededRun): void {
@@ -203,7 +337,11 @@ export class MemoryWorkflows implements WorkflowsPort {
     return [...this.files.entries()]
       .filter(([path]) => /^\.lapis\/workflows\/[^/]+\.ya?ml$/.test(path))
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([path, text]) => ({ path, text, parsed: parseDefinition(text) }));
+      .map(([path, text]) => ({
+        path,
+        text,
+        parsed: parseDefinition(text, this.registry),
+      }));
   }
 
   private summary(entry: ReturnType<MemoryWorkflows["entries"]>[number]) {
@@ -277,29 +415,41 @@ export class MemoryWorkflows implements WorkflowsPort {
     if (running.length >= this.maxRunning) {
       return Promise.reject(new WorkflowsError("busy", "Too many runs"));
     }
+    return Promise.resolve(
+      this.start(entry, entry.parsed, "manual", { steps: options?.steps }),
+    );
+  }
+
+  private start(
+    entry: ReturnType<MemoryWorkflows["entries"]>[number],
+    parsed: Parsed,
+    trigger: string,
+    options: { steps?: string[]; skip?: string } = {},
+  ): string {
     const summary = this.summary(entry);
     const item: Stored = {
       run: {
         id: `run-${this.nextId++}`,
-        workflow,
+        workflow: parsed.name,
         status: "pending",
-        trigger: "manual",
+        trigger,
         created_ms: this.now(),
       },
       evidence: [],
     };
     this.stored.push(item);
-    const parsed = entry.parsed;
-    if (!summary.enabled || !summary.approved) {
-      this.append(item, {
-        kind: "note",
-        text: summary.enabled
+    const skip =
+      options.skip ??
+      (!summary.enabled
+        ? "Skipped: the workflow is disabled."
+        : !summary.approved
           ? "Skipped: the current commands are not approved."
-          : "Skipped: the workflow is disabled.",
-      });
+          : undefined);
+    if (skip) {
+      this.append(item, { kind: "note", text: skip });
       this.finish(item, "skipped");
     } else {
-      const only = options?.steps;
+      const only = options.steps;
       this.script(
         item,
         only
@@ -307,7 +457,44 @@ export class MemoryWorkflows implements WorkflowsPort {
           : parsed.actions,
       );
     }
-    return Promise.resolve(item.run.id);
+    return item.run.id;
+  }
+
+  /**
+   * Raises one occurrence of a registered plugin trigger. Every definition
+   * listening for it gets a run; a false condition or a missing approval
+   * records a skipped run instead of executing steps.
+   */
+  firePluginTrigger(
+    trigger: string,
+    payload: Record<string, unknown>,
+  ): Promise<string[]> {
+    if (!this.registry.triggers.has(trigger))
+      return Promise.reject(
+        new WorkflowsError("not_found", `Unknown plugin trigger ${trigger}`),
+      );
+    const ids: string[] = [];
+    for (const entry of this.entries()) {
+      const parsed = entry.parsed;
+      if (typeof parsed === "string") continue;
+      for (const listener of parsed.plugin.filter(
+        (p) => p.trigger === trigger,
+      )) {
+        let skip: string | undefined;
+        try {
+          if (listener.where && !evaluateWhere(listener.where, { payload }))
+            skip = "Skipped: the condition was false.";
+        } catch {
+          skip = "Skipped: the condition could not be evaluated.";
+        }
+        ids.push(this.start(entry, parsed, `plugin:${trigger}`, { skip }));
+      }
+    }
+    return Promise.resolve(ids);
+  }
+
+  pluginTriggers(): Promise<PluginTriggerDeclaration[]> {
+    return Promise.resolve(this.triggers.map((t) => ({ ...t })));
   }
 
   /** Each action runs as a step; a command containing `fail` exits non-zero. */

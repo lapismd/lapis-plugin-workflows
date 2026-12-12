@@ -4,6 +4,7 @@ import type {
   QueryCapability,
   QueryProperty,
 } from "../workflows/metadata-filters";
+import { readPluginActions } from "../workflows/plugin-capability";
 import type { WorkflowsPort } from "../workflows/port";
 import WorkflowsShell from "../workflows/WorkflowsShell.svelte";
 
@@ -78,6 +79,12 @@ export class WorkflowsView extends View {
     return { properties, tags: this.vaultTags() };
   }
 
+  /** Valid workflow actions declared by enabled plugins' manifests. */
+  private pluginActions() {
+    const { lapisExtensions, systemExtensions } = this.app.plugins;
+    return readPluginActions([...lapisExtensions, ...systemExtensions]);
+  }
+
   onload(): void {
     Object.assign(this.containerEl.style, {
       width: "100%",
@@ -87,7 +94,11 @@ export class WorkflowsView extends View {
     });
     this.component = mount(WorkflowsShell, {
       target: this.containerEl,
-      props: { port: this.port(), query: () => this.queryCapability() },
+      props: {
+        port: this.port(),
+        query: () => this.queryCapability(),
+        pluginActions: () => this.pluginActions(),
+      },
     }) as Record<string, unknown>;
   }
 

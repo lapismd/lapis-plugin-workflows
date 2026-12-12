@@ -14,6 +14,7 @@
   import WorkflowSelect from "./WorkflowSelect.svelte";
   import WorkflowCriteria from "./WorkflowCriteria.svelte";
   import WorkflowToggle from "./WorkflowToggle.svelte";
+  import WorkflowPluginTrigger from "./WorkflowPluginTrigger.svelte";
   import { formatInterval, intervalSeconds } from "../../../workflows/interval";
   import { queryCapabilityReader } from "../../../workflows/query-capability";
   import { splitList } from "../../../workflows/lapis-steps";
@@ -207,6 +208,8 @@
       {disabled}
     />
   {/if}
+{:else if trigger.on === "plugin"}
+  <WorkflowPluginTrigger {id} bind:trigger {disabled} />
 {:else if trigger.on === "query"}
   <Field.Field orientation="horizontal" class="store-settings__option-row"
     ><Field.Content

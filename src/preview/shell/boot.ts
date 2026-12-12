@@ -7,7 +7,15 @@ import {
 } from "@lapis-notes/api";
 import { MemoryWorkflows, WorkflowsPlugin } from "../../lib";
 import type { MemoryWorkflowsOptions } from "../../lib";
-import { PREVIEW_NOTES, previewFiles } from "../fixtures";
+import {
+  COMMENTS_ACTIONS,
+  COMMENTS_DECLARATIONS,
+  COMMENTS_KNOWN_ACTIONS,
+  COMMENTS_PLUGIN_ID,
+  COMMENTS_TRIGGERS,
+  PREVIEW_NOTES,
+  previewFiles,
+} from "../fixtures";
 import { panelLayout, type PanelLayout } from "./placements";
 
 const leaf = (
@@ -73,11 +81,23 @@ export type ShellOptions = {
    * Omit it to preview a host with no workflows port.
    */
   workflows?: Omit<MemoryWorkflowsOptions, "files"> | true;
+  /**
+   * Enable a fictional comments plugin whose manifest declares workflow
+   * triggers and actions, and register those triggers with the in-memory
+   * engine as a host does.
+   */
+  comments?: boolean;
 };
 
 /** Boots a real App over an in-memory vault with the Workflows plugin. */
 export async function bootWorkflowsShell(options: ShellOptions = {}) {
-  const { files = {}, enabled = true, workflows, layout } = options;
+  const {
+    files = {},
+    enabled = true,
+    workflows,
+    layout,
+    comments = false,
+  } = options;
   const id = "workflows-shell-" + crypto.randomUUID();
   const app = new App({
     version: "0.0.1-story",
@@ -108,6 +128,28 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
       distribution: "first-party-external",
     },
   ]);
+  if (comments)
+    app.plugins.registerSystemExtensions([
+      {
+        manifest: {
+          id: COMMENTS_PLUGIN_ID,
+          name: "Comments",
+          version: "0.1.0",
+          lapis: {
+            manifestVersion: 1,
+            contributes: {
+              operations: COMMENTS_ACTIONS.map((a) => ({
+                id: a.operation,
+                version: 1,
+              })),
+              workflowTriggers: COMMENTS_TRIGGERS,
+              workflowActions: COMMENTS_ACTIONS,
+            },
+          },
+        },
+        enabledByDefault: true,
+      },
+    ]);
   await app.vault.load();
   await app.configuration.load();
   await app.plugins.loadPlugins({
@@ -124,6 +166,12 @@ export async function bootWorkflowsShell(options: ShellOptions = {}) {
         ),
       );
       adapter = new MemoryWorkflows({
+        ...(comments
+          ? {
+              pluginTriggers: COMMENTS_DECLARATIONS,
+              pluginActions: COMMENTS_KNOWN_ACTIONS,
+            }
+          : {}),
         ...(workflows === true ? {} : workflows),
         notes: PREVIEW_NOTES,
         files: definitions,
