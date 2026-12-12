@@ -77,4 +77,50 @@ describe("NativeWorkflowsPort", () => {
       port.readSource(".lapis/workflows/../x.yml"),
     ).rejects.toMatchObject({ code: "invalid" });
   });
+
+  it("previews criteria through criteria_preview", async () => {
+    const call = vi.fn(async () => ({
+      kind: "criteria_preview" as const,
+      preview: { paths: ["a.md"], total: 3, truncated: true, sample: [] },
+    }));
+    const port = new NativeWorkflowsPort(
+      { call } as unknown as NativeWorkflows,
+      store(),
+    );
+    const filters = { and: [{ column: "status", op: "is_empty" }] } as never;
+    expect(await port.preview({ filters }, 5)).toEqual({
+      paths: ["a.md"],
+      total: 3,
+      truncated: true,
+    });
+    expect(call).toHaveBeenLastCalledWith({
+      kind: "criteria_preview",
+      criteria: { kind: "filters", filters },
+      limit: 5,
+    });
+    await port.preview({ sql: " SELECT path FROM notes ", filters });
+    expect(call).toHaveBeenLastCalledWith({
+      kind: "criteria_preview",
+      criteria: { kind: "sql", sql: "SELECT path FROM notes" },
+      limit: undefined,
+    });
+  });
+
+  it("rejects an empty preview and maps server validation errors", async () => {
+    const bad = new NativeWorkflowsPort(
+      {
+        call: async () => {
+          throw Object.assign(new Error("unknown column nope"), {
+            code: "invalid_request",
+          });
+        },
+      } as unknown as NativeWorkflows,
+      store(),
+    );
+    await expect(bad.preview({})).rejects.toMatchObject({ code: "invalid" });
+    await expect(bad.preview({ sql: "SELECT nope" })).rejects.toMatchObject({
+      code: "invalid",
+      message: "unknown column nope",
+    });
+  });
 });
