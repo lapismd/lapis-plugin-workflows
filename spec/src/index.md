@@ -168,7 +168,7 @@ release qualification remain required.
 
 ## LPW-REQ-017 — npm release
 
-**Requirement.** After CI succeeds on `main`, the package MUST publish to the public npm registry through Changesets and GitHub Actions OIDC trusted publishing with provenance. Release package and runtime manifest version: `0.1.2`.
+**Requirement.** After CI succeeds on `main`, the package MUST publish to the public npm registry through Changesets and GitHub Actions OIDC trusted publishing with provenance. Release package and runtime manifest version: `0.2.0`.
 
 ### Acceptance details
 

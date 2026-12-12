@@ -7,7 +7,7 @@
 
 `@lapis-notes/lapis-plugin-workflows` is the first-party external Workflows plugin for [Lapis](https://github.com/lapismd/lapis-notes). It shows and edits declarative workflows stored as YAML in `.lapis/workflows/`, asks you to approve the commands they run, and follows each run's steps and logs.
 
-The runtime plugin ID is `workflows`. Package version: `@lapis-notes/lapis-plugin-workflows@0.1.2`.
+The runtime plugin ID is `workflows`. Package version: `@lapis-notes/lapis-plugin-workflows@0.2.0`.
 
 [![Workflows in the Lapis workspace](registry-assets/banner.preview.webp)](registry-assets/banner.full.webp)
 
