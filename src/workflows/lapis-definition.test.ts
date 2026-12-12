@@ -354,4 +354,68 @@ describe("lapis definition form model", () => {
     expect(out).not.toContain("comments.reply");
     expect(out).not.toContain("input");
   });
+
+  it("reads the step-level plugin-action form and writes it for new steps", () => {
+    const text = [
+      "name: x",
+      "on: [manual]",
+      "actions:",
+      "  - id: reply",
+      "    plugin-action:",
+      "      action: comments.reply",
+      "      input: {text: hi}",
+      "",
+    ].join("\n");
+    const def = readDefinition(text);
+    expect(def.actions[0]!.uses).toBe("plugin-action");
+    expect(def.actions[0]!.inputs.action).toBe("comments.reply");
+    def.actions[0]!.inputs.input = { text: "bye" };
+    const out = writeDefinition(def, text);
+    expect(out).toContain("plugin-action:");
+    expect(out).toContain("text: bye");
+    expect(out).not.toContain("uses:");
+    expect(out).not.toContain("with:");
+  });
+
+  it("leaves a legacy plugin-action step untouched until its inputs change", () => {
+    const text = [
+      "name: x",
+      "on: [manual]",
+      "actions:",
+      "  - id: reply",
+      "    uses: plugin-action",
+      "    with: {action: comments.reply, input: {text: hi}}",
+      "",
+    ].join("\n");
+    const same = writeDefinition(readDefinition(text), text);
+    expect(same).toContain("uses: plugin-action");
+    expect(same).toContain("with:");
+    const def = readDefinition(text);
+    def.actions[0]!.inputs.input = { text: "bye" };
+    const migrated = writeDefinition(def, text);
+    expect(migrated).toContain("plugin-action:");
+    expect(migrated).not.toContain("uses:");
+    expect(migrated).not.toContain("with:");
+    expect(readDefinition(migrated).actions[0]!.inputs.input).toEqual({
+      text: "bye",
+    });
+  });
+
+  it("writes a new plugin-action step in the canonical form", () => {
+    const def = readDefinition(
+      "name: x\non: [manual]\nactions:\n  - id: a\n    run: echo\n",
+    );
+    def.actions[0] = {
+      ...def.actions[0]!,
+      uses: "plugin-action",
+      inputs: { action: "comments.reply", input: { text: "hi" } },
+    };
+    const out = writeDefinition(
+      def,
+      "name: x\non: [manual]\nactions:\n  - id: a\n    run: echo\n",
+    );
+    expect(out).toContain("plugin-action:");
+    expect(out).not.toContain("run:");
+    expect(out).not.toContain("uses:");
+  });
 });

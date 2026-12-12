@@ -195,7 +195,10 @@ export const ChangeToPluginActionStep: Story = {
     ).toHaveTextContent("Reply to a comment");
     await userEvent.click(await screen.findByRole("tab", { name: "YAML" }));
     const yaml = await screen.findByRole("textbox", { name: "Workflow YAML" });
-    await expect(yaml).toHaveTextContent(/uses: plugin-action/);
+    // The canonical step-level form, not `uses: plugin-action`.
+    await expect(yaml).toHaveTextContent(/plugin-action:/);
+    await expect(yaml).toHaveTextContent(/action: comments\.reply/);
+    await expect(yaml).not.toHaveTextContent(/uses: plugin-action/);
     await expect(yaml).not.toHaveTextContent(/run: \.\/scripts\/digest\.sh/);
     await close();
   },

@@ -144,12 +144,20 @@ export function parseDefinition(
     if (!id) continue;
     if (ids.has(id)) return `duplicate action id ${id}`;
     ids.add(id);
-    const uses = typeof item.uses === "string" ? item.uses : undefined;
+    // The step-level `plugin-action` map is the same step as `uses:` + `with:`.
+    const stepLevel = item["plugin-action"];
+    const hasStepLevel = !!stepLevel && typeof stepLevel === "object";
+    const uses = hasStepLevel
+      ? "plugin-action"
+      : typeof item.uses === "string"
+        ? item.uses
+        : undefined;
     const run = typeof item.run === "string" ? item.run.trim() : "";
     if (!uses && !run) continue;
+    const source = hasStepLevel ? stepLevel : item.with;
     const inputs =
-      item.with && typeof item.with === "object"
-        ? (item.with as Record<string, unknown>)
+      source && typeof source === "object"
+        ? (source as Record<string, unknown>)
         : undefined;
     if (uses === "plugin-action" && plugins) {
       const problem = pluginActionProblem(plugins, id, inputs);

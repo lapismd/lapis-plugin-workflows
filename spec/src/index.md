@@ -246,8 +246,9 @@ release qualification remain required.
 ### Acceptance details
 
 - A plugin trigger's `trigger` and `where` round-trip, and clearing `where` removes the key.
-- A `plugin-action` step keeps its `action` and typed `input` values, and changing its step type removes them.
-- Keys the form does not model, inside the trigger, the step and `input`, survive an edit.
+- A `plugin-action` step keeps its `action` and typed `input` values, and changing its step type removes them; keys the form does not model survive an edit.
+- The step-level `plugin-action` map is canonical: new or edited steps are written in it, and `uses: plugin-action` with `with` is read as the same step.
+- A step in the older form is rewritten only when its action inputs change and its `with` holds nothing but `action` and `input`, so an unrelated save never alters its approved text.
 
 ## LPW-REQ-025 — Plugin trigger editing
 
