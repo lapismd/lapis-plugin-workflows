@@ -1,18 +1,18 @@
 <script lang="ts">
-  // Adapted from jj-store's WorkflowEditor: the same dialog frame, name,
-  // actions menu, Form canvas with inspector, YAML canvas and footer. The
-  // repository picker, runner labels and agent executors do not apply to a
-  // vault, and notifications are shown inline.
+  // Plugin-owned editor dialog: dialog frame, name, actions menu, Form canvas
+  // with inspector, YAML canvas and footer. Repository pickers, runner labels
+  // and agent executors do not apply to a vault, and notifications are shown
+  // inline.
   import { onMount } from "svelte";
   import * as Dialog from "@lapismd/design-core/shadcn/dialog";
   import { DialogFrame } from "@lapismd/design-core/forms/dialog";
   import * as Tabs from "@lapismd/design-core/shadcn/tabs";
   import { Button } from "@lapismd/design-core/shadcn/button";
-  import WorkflowYaml from "../jj/ui/store-workflows/WorkflowYaml.svelte";
-  import WorkflowEditorMenu from "../jj/ui/store-workflows/WorkflowEditorMenu.svelte";
-  import WorkflowName from "../jj/ui/store-workflows/WorkflowName.svelte";
-  import WorkflowForm from "../jj/ui/store-workflows/WorkflowForm.svelte";
-  import "../jj/ui/store-workflows/workflow-editor.css";
+  import WorkflowYaml from "./ui/WorkflowYaml.svelte";
+  import WorkflowEditorMenu from "./ui/WorkflowEditorMenu.svelte";
+  import WorkflowName from "./ui/WorkflowName.svelte";
+  import WorkflowForm from "./ui/WorkflowForm.svelte";
+  import "./ui/workflow-editor.css";
   import {
     initialDefinition,
     readDefinition,

@@ -1,0 +1,36 @@
+/* Run page chrome stays outside its independently scrolling body. */
+.workflow-page__task-detail {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 0;
+  overflow: hidden;
+}
+.workflow-page__task-detail-header {
+  margin: 1.15rem 1.25rem 0.85rem 0.5rem;
+  background: var(--background);
+}
+.workflow-page__task-scroll {
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+.workflow-page__task-body {
+  padding: 0 1.25rem 1rem 0.85rem;
+}
+.workflow-page__task-body .workflow-page__task-meta {
+  margin-top: 0;
+}
+.workflow-page__task-target {
+  margin-inline-end: 0.5rem;
+}
+.workflow-page__task-footer {
+  min-width: 0;
+  padding: 0.75rem 1.25rem 1rem 0.85rem;
+  background: var(--background);
+}
+.workflow-page__task-footer .workflow-page__task-composer {
+  margin-top: 0;
+  --workflow-chat-composer-editor-max-height-override: 7rem;
+}

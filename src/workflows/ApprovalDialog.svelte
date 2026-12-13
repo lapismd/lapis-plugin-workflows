@@ -2,8 +2,8 @@
   import { Button } from "@lapismd/design-core/shadcn/button";
   import * as Dialog from "@lapismd/design-core/shadcn/dialog";
   import { onMount } from "svelte";
-  import WorkflowYaml from "../jj/ui/store-workflows/WorkflowYaml.svelte";
-  import type { WorkflowVersion } from "../jj/controller/workflow-types";
+  import WorkflowYaml from "./ui/WorkflowYaml.svelte";
+  import type { WorkflowVersion } from "./ui/controller/workflow-types";
   import type { WorkflowsPort } from "./port";
 
   let {

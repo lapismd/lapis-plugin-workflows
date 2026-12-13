@@ -1,8 +1,8 @@
 /**
- * Serves the jj-store workflow page model from the Lapis `WorkflowsPort`, so the
- * copied jj-store views run unchanged over any port implementation.
+ * Serves the workflow page model from the Lapis `WorkflowsPort`, so the
+ * plugin-owned views run unchanged over any port implementation.
  */
-import { ApiError } from "../jj/api/client";
+import { ApiError } from "./api-error";
 import type {
   WorkflowAttempt,
   WorkflowCommandOutcome,
@@ -14,7 +14,7 @@ import type {
   WorkflowRunStatus,
   WorkflowTransport,
   WorkflowVersion,
-} from "../jj/controller/workflow-types";
+} from "./ui/controller/workflow-types";
 import type { RunStatus } from "./model";
 import type {
   WorkflowEvidence,
@@ -115,7 +115,7 @@ export class PortWorkflowTransport implements WorkflowTransport {
       workflow: owner?.id ?? run.workflow,
       version: owner?.version ?? "",
       event: run.trigger === "manual" ? null : run.trigger,
-      source: { repository: VAULT_ID, bookmark: null },
+      source: { repository: VAULT_ID },
       requester: LOCAL,
       created_at: run.created_ms,
       attempts: [attempt],

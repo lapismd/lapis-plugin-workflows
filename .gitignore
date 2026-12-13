@@ -18,3 +18,7 @@ AGENTS.override.md
 
 __screenshots__/
 .release/
+
+# Storybook debug logs
+debug-storybook.log
+*-debug.log

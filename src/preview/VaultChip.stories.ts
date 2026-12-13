@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/svelte-vite";
 import { expect, userEvent, within } from "storybook/test";
-import WorkflowVaultChip from "../jj/ui/store-workflows/WorkflowVaultChip.svelte";
+import WorkflowVaultChip from "../workflows/ui/WorkflowVaultChip.svelte";
 
 const meta = {
   title: "Plugins/Workflows/Vault chip",

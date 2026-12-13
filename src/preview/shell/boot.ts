@@ -5,8 +5,8 @@ import {
   MemoryVaultAdapter,
   Plugin,
 } from "@lapis-notes/api";
-import { MemoryWorkflows, WorkflowsPlugin } from "../../lib";
-import type { MemoryWorkflowsOptions } from "../../lib";
+import { MemoryWorkflows, WorkflowsPlugin } from "../../lib/index";
+import type { MemoryWorkflowsOptions } from "../../lib/index";
 import {
   COMMENTS_ACTIONS,
   COMMENTS_DECLARATIONS,
