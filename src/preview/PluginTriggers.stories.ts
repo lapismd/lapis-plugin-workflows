@@ -92,8 +92,8 @@ export const PluginEventTrigger: Story = {
         within(payload).getByText(`event.payload.${name}`),
       ).toBeVisible();
     await expect(
-      inspector.getByRole("textbox", { name: "Only when" }),
-    ).toHaveValue("event.payload.authorId != 'me'");
+      inspector.getByRole("searchbox", { name: "Event condition 1" }),
+    ).toHaveTextContent("event.payload.authorId != 'me'");
     await expect(inspector.queryByRole("alert")).toBeNull();
     // Choosing another registered trigger swaps the payload.
     await userEvent.click(event);
@@ -126,14 +126,23 @@ export const PickPluginEvent: Story = {
     await expect(
       await inspector.findByRole("combobox", { name: "Plugin event" }),
     ).toHaveTextContent("Comment added");
+    await userEvent.click(
+      within(inspector.getByRole("group", { name: "Only when" })).getByRole(
+        "button",
+        { name: "Add condition" },
+      ),
+    );
     await userEvent.type(
-      inspector.getByRole("textbox", { name: "Only when" }),
+      await inspector.findByRole("searchbox", { name: "Event condition 1" }),
       "event.payload.authorId == 'ada'",
     );
     await userEvent.click(await screen.findByRole("tab", { name: "YAML" }));
     const yaml = await screen.findByRole("textbox", { name: "Workflow YAML" });
     await expect(yaml).toHaveTextContent(/plugin:/);
     await expect(yaml).toHaveTextContent(/trigger: comments\.added/);
+    await expect(yaml).toHaveTextContent(
+      /where: event\.payload\.authorId == 'ada'/,
+    );
     await expect(yaml).not.toHaveTextContent(/cron:/);
     await close();
   },

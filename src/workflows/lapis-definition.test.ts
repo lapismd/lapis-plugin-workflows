@@ -23,7 +23,11 @@ actions:
 describe("lapis definition form model", () => {
   it("reads the first trigger and action fields", () => {
     const def = readDefinition(SRC);
-    expect(def.trigger).toMatchObject({ on: "schedule", cron: "0 9 * * *" });
+    expect(def.triggers.map((t) => t.on)).toEqual(["schedule", "manual"]);
+    expect(def.triggers[0]!).toMatchObject({
+      on: "schedule",
+      cron: "0 9 * * *",
+    });
     expect(def.actions).toEqual([
       {
         id: "a",
@@ -57,7 +61,7 @@ describe("lapis definition form model", () => {
     expect(text).toContain("actions:\n  - id: step");
     expect(readDefinition(text)).toMatchObject({
       name: "Fresh",
-      trigger: { on: "manual" },
+      triggers: [{ on: "manual" }],
     });
   });
 
@@ -90,15 +94,15 @@ describe("lapis definition form model", () => {
       "",
     ].join("\n");
     const def = readDefinition(text);
-    expect(def.trigger).toMatchObject({
+    expect(def.triggers[0]!).toMatchObject({
       on: "query",
       mode: "threshold",
       threshold: 3,
       every: "5m",
       filters: { and: [{ column: "due", op: "<", value: "2026-12-01" }] },
     });
-    expect(readDefinition(writeDefinition(def, text)).trigger).toEqual(
-      def.trigger,
+    expect(readDefinition(writeDefinition(def, text)).triggers[0]).toEqual(
+      def.triggers[0],
     );
   });
 
@@ -106,7 +110,7 @@ describe("lapis definition form model", () => {
     const def = readDefinition(
       "name: x\non: [manual]\nactions:\n  - id: a\n    run: x\n",
     );
-    def.trigger = {
+    def.triggers[0]! = {
       on: "query",
       mode: "transition",
       filters: { and: [{ column: "file", op: "hasTag", value: ["task"] }] },
@@ -120,7 +124,7 @@ describe("lapis definition form model", () => {
     const text =
       "name: x\non:\n  - query:\n      type: bases\n      filters: {and: []}\nactions:\n  - {id: a, run: x}\n";
     const def = readDefinition(text);
-    expect(def.trigger.queryType).toBe("bases");
+    expect(def.triggers[0]!.queryType).toBe("bases");
     expect(writeDefinition(def, text)).toContain("type: bases");
   });
 
@@ -144,7 +148,7 @@ describe("lapis definition form model", () => {
       "",
     ].join("\n");
     const def = readDefinition(text);
-    expect(def.trigger).toMatchObject({
+    expect(def.triggers[0]!).toMatchObject({
       on: "note",
       events: ["create", "delete"],
       paths: "Inbox/**",
@@ -155,17 +159,19 @@ describe("lapis definition form model", () => {
         },
       },
     });
-    def.trigger.events = ["rename"];
+    def.triggers[0]!.events = ["rename"];
     const out = writeDefinition(def, text);
     expect(out).toContain("debounce: 5s");
-    expect(readDefinition(out).trigger).toMatchObject({ events: ["rename"] });
+    expect(readDefinition(out).triggers[0]!).toMatchObject({
+      events: ["rename"],
+    });
   });
 
   it("writes SQL criteria and a SQL query without the structured filter", () => {
     const def = readDefinition(
       "name: x\non: [manual]\nactions:\n  - {id: a, run: x}\n",
     );
-    def.trigger = {
+    def.triggers[0]! = {
       on: "note",
       events: ["modify"],
       matches: {
@@ -177,14 +183,14 @@ describe("lapis definition form model", () => {
     let out = writeDefinition(def, "name: x\n");
     expect(out).toContain("sql: SELECT path FROM notes");
     expect(out).not.toContain("filters");
-    def.trigger = {
+    def.triggers[0]! = {
       on: "query",
       queryType: "sql",
       sql: "SELECT path FROM notes",
       filters: { and: [] },
     };
     out = writeDefinition(def, "name: x\n");
-    expect(readDefinition(out).trigger).toMatchObject({
+    expect(readDefinition(out).triggers[0]!).toMatchObject({
       queryType: "sql",
       sql: "SELECT path FROM notes",
     });
@@ -264,29 +270,29 @@ describe("lapis definition form model", () => {
       "",
     ].join("\n");
     const def = readDefinition(text);
-    expect(def.trigger).toMatchObject({
+    expect(def.triggers[0]!).toMatchObject({
       on: "plugin",
       trigger: "comments.added",
       where: "event.payload.authorId != 'me'",
     });
-    expect(triggerLabel(def.trigger)).toBe("Plugin event comments.added");
-    def.trigger.trigger = "comments.resolved";
-    def.trigger.where = "  ";
+    expect(triggerLabel(def.triggers[0]!)).toBe("Plugin event comments.added");
+    def.triggers[0]!.trigger = "comments.resolved";
+    def.triggers[0]!.where = "  ";
     const out = writeDefinition(def, text);
     expect(out).toContain("trigger: comments.resolved");
     expect(out).not.toContain("where:");
     expect(out).toContain("debounce: 2s");
     expect(out).toContain("- manual");
-    expect(readDefinition(out).trigger.where).toBeUndefined();
+    expect(readDefinition(out).triggers[0]!.where).toBeUndefined();
   });
 
   it("writes a new plugin trigger from a manual one", () => {
     const text = "name: x\non: [manual]\nactions:\n  - id: a\n    run: ls\n";
     const def = readDefinition(text);
-    def.trigger = { on: "plugin", trigger: "comments.added", where: "" };
+    def.triggers[0]! = { on: "plugin", trigger: "comments.added", where: "" };
     const out = writeDefinition(def, text);
     expect(out).toContain("plugin:");
-    expect(readDefinition(out).trigger).toMatchObject({
+    expect(readDefinition(out).triggers[0]!).toMatchObject({
       on: "plugin",
       trigger: "comments.added",
     });
@@ -417,5 +423,118 @@ describe("lapis definition form model", () => {
     expect(out).toContain("plugin-action:");
     expect(out).not.toContain("run:");
     expect(out).not.toContain("uses:");
+  });
+
+  describe("workflow when and multiple triggers", () => {
+    const TWO = [
+      "# header",
+      "name: x",
+      "on:",
+      "  # first",
+      "  - plugin:",
+      "      trigger: comments.added",
+      "      where: event.payload.authorId != 'me'",
+      "      debounce: 2s",
+      "  # second",
+      "  - schedule: { every: 1h, jitter: 5s }",
+      "when:",
+      "  - run.local_date != '2026-12-25' # holiday",
+      "  - event.path startsWith 'Inbox/'",
+      "extra: kept",
+      "actions:",
+      "  - id: a",
+      "    run: ls",
+      "",
+    ].join("\n");
+
+    it("reads every trigger with its saved position and the when list", () => {
+      const def = readDefinition(TWO);
+      expect(def.triggers.map((t) => [t.on, t.origin])).toEqual([
+        ["plugin", 0],
+        ["schedule", 1],
+      ]);
+      expect(def.when).toEqual([
+        "run.local_date != '2026-12-25'",
+        "event.path startsWith 'Inbox/'",
+      ]);
+    });
+
+    it("rewrites an unchanged definition byte for byte", () => {
+      expect(writeDefinition(readDefinition(TWO), TWO)).toBe(TWO);
+      const one = "name: x\non: [ manual ]\nactions:\n  - id: a\n    run: ls\n";
+      expect(writeDefinition(readDefinition(one), one)).toBe(one);
+    });
+
+    it("edits a trigger in place by index and keeps comments and keys", () => {
+      const def = readDefinition(TWO);
+      def.triggers[1]!.every = "2h";
+      def.triggers[0]!.where = "";
+      const out = writeDefinition(def, TWO);
+      expect(out).toContain("# first");
+      expect(out).toContain("# second");
+      expect(out).toContain("jitter: 5s");
+      expect(out).toContain("debounce: 2s");
+      expect(out).toContain("every: 2h");
+      expect(out).not.toContain("where:");
+      expect(out).toContain("extra: kept");
+      expect(out).toContain("# holiday");
+    });
+
+    it("carries a trigger's comment and keys through a reorder", () => {
+      const def = readDefinition(TWO);
+      def.triggers.reverse();
+      const out = writeDefinition(def, TWO);
+      expect(out.indexOf("jitter: 5s")).toBeLessThan(out.indexOf("debounce"));
+      const back = readDefinition(out);
+      expect(back.triggers.map((t) => t.on)).toEqual(["schedule", "plugin"]);
+      expect(back.triggers[1]!.where).toBe("event.payload.authorId != 'me'");
+      expect(out).toMatch(/# second\n\s+- schedule/);
+      expect(out).toMatch(/# first\n\s+- plugin/);
+    });
+
+    it("removes and adds triggers", () => {
+      const def = readDefinition(TWO);
+      def.triggers.splice(0, 1);
+      def.triggers.push({ on: "note", events: ["create"] });
+      const out = writeDefinition(def, TWO);
+      expect(out).not.toContain("comments.added");
+      expect(out).not.toContain("# first");
+      expect(readDefinition(out).triggers.map((t) => t.on)).toEqual([
+        "schedule",
+        "note",
+      ]);
+      def.triggers.splice(1, 1);
+      const single = writeDefinition(def, out);
+      expect(readDefinition(single).triggers).toHaveLength(1);
+    });
+
+    it("keeps an unsupported later trigger as it was written", () => {
+      const text =
+        "name: x\non:\n  - manual\n  - webhook: { path: /h }\nactions:\n  - id: a\n    run: ls\n";
+      const def = readDefinition(text);
+      expect(def.triggers[1]).toMatchObject({ opaque: "webhook" });
+      def.triggers.reverse();
+      const out = writeDefinition(def, text);
+      expect(out).toMatch(/- webhook:[^]*- manual/);
+      expect(out).toContain("path: /h");
+    });
+
+    it("writes when entries, keeping saved entries and removing an empty list", () => {
+      const def = readDefinition(TWO);
+      def.when = ["event.path startsWith 'Inbox/'"];
+      const out = writeDefinition(def, TWO);
+      expect(out).not.toContain("holiday");
+      expect(out).toContain("event.path startsWith 'Inbox/'");
+      def.when = [];
+      expect(writeDefinition(def, out)).not.toContain("when:");
+      const added = readDefinition(
+        "name: x\non: [manual]\nactions:\n  - id: a\n    run: ls\n",
+      );
+      added.when = ["a == 1", "  ", "b == 2"];
+      expect(readDefinition(writeDefinition(added, "name: x\n")).when).toEqual([
+        "a == 1",
+        "b == 2",
+      ]);
+    });
   });
 });

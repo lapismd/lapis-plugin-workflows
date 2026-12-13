@@ -210,11 +210,11 @@ release qualification remain required.
 
 ## LPW-REQ-021 — Step types
 
-**Requirement.** A workflow step MUST be one of the types command, delay, webhook and set metadata. Each step type MUST have its own form, and changing a step's type MUST remove the previous type's keys without touching unrelated keys such as `env`. A workflow `when` list MUST survive form edits untouched.
+**Requirement.** A workflow step MUST be one of the types command, delay, webhook and set metadata. Each step type MUST have its own form, and changing a step's type MUST remove the previous type's keys without touching unrelated keys such as `env`. Unmodelled keys such as `concurrency` MUST survive form edits untouched.
 
 ### Acceptance details
 
-- A `when` list in the file is kept when the form rewrites the definition.
+- Keys the form does not model, such as `concurrency` and `env`, are kept when the form rewrites the definition.
 - Delay, webhook and set-metadata inputs round-trip through `uses` and `with`, and unknown `with` keys survive.
 - The webhook form explains the host allowlist, and header and property inputs use one `name: value` pair per line.
 - The in-memory adapter parses typed steps and includes triggers, conditions and step bodies in the approval fingerprint.
@@ -252,12 +252,12 @@ release qualification remain required.
 
 ## LPW-REQ-025 — Plugin trigger editing
 
-**Requirement.** The trigger picker MUST offer a plugin event that selects one of the triggers the host registered. The editor MUST show the chosen trigger's title, description and payload fields, and a `where` condition over `event`. A trigger the host does not list MUST appear as a definition problem.
+**Requirement.** The trigger picker MUST offer a plugin event that selects one of the triggers the host registered. The editor MUST show the chosen trigger's title, description and payload fields, and a `where` condition over `event`, edited with the Design Core Condition List. A trigger the host does not list MUST appear as a definition problem.
 
 ### Acceptance details
 
 - The select lists each registered trigger by title and shows its payload names and types.
-- The `where` field is a plain text condition saved only when filled.
+- The `where` condition is a Condition List whose entries are saved as one expression, only when filled, and Reset removes the key.
 - A saved trigger that is not listed stays selected and shows an alert saying it is unavailable.
 - A host that cannot list plugin triggers raises no unavailable alert.
 
@@ -280,3 +280,42 @@ release qualification remain required.
 - The adapter returns the listed declarations and rejects a reply of the wrong kind.
 - The in-memory adapter marks a definition with an unknown plugin trigger or action as a problem that does not run.
 - A simulated occurrence starts a run only for enabled, approved definitions whose `where` holds, and records the others as skipped.
+
+## LPW-REQ-028 — Workflow conditions
+
+**Requirement.** The trigger inspector MUST edit the workflow-level `when` list with the Design Core Condition List, offering All, Any and None groups, nested groups and Reset. Edits MUST be saved as the ordered list of expression strings and remove the key when no condition remains.
+
+### Acceptance details
+
+- Adding, removing and editing a condition changes only the `when` entries in the saved YAML.
+- Switching a group between All, Any and None saves a single parenthesised expression.
+- Entries the editor leaves alone are saved with their text and trailing comments unchanged.
+
+## LPW-REQ-029 — Condition scope and raw conditions
+
+**Requirement.** The host MUST supply the condition scope: `event.kind`, `event.path`, the `event.payload` fields of the selected plugin triggers, `run.started_at`, `run.local_date` and `vault`. A stored expression that cannot be shown as a group MUST appear as one raw condition and MUST NOT be dropped or rewritten.
+
+### Acceptance details
+
+- Completions under `event.payload` list the selected trigger's declared payload names.
+- A `when` entry that mixes operators without parentheses is shown as a single raw condition and saved as written.
+- The scope has no `steps` root, because no step has run when a trigger fires.
+
+## LPW-REQ-030 — Multiple triggers
+
+**Requirement.** The form model MUST read every `on` entry as a trigger list, and the inspector MUST show a repeatable list with add, remove and reorder. Each trigger MUST be edited in place by its saved position, keeping its comments and unmodelled keys through removal and reordering.
+
+### Acceptance details
+
+- Two triggers show as Trigger 1 and Trigger 2, and editing one leaves the other's saved text unchanged.
+- A trigger added in the form is written as a new entry; the last remaining trigger cannot be removed.
+- A saved entry of a kind the form does not model is listed as unsupported, moved with reordering and written back unchanged.
+
+## LPW-REQ-031 — Single trigger shape
+
+**Requirement.** A workflow with one trigger MUST be saved in the same shape as before multiple triggers: an unchanged definition MUST rewrite to identical text, so existing files and approval fingerprints do not change.
+
+### Acceptance details
+
+- Rewriting an unmodified one-trigger or two-trigger definition returns the saved text exactly.
+- Editing a one-trigger workflow changes only the edited keys and keeps its comments.

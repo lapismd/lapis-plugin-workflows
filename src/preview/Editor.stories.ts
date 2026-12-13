@@ -143,9 +143,9 @@ export const NoteEventsAndCriteria: Story = {
     await userEvent.click(
       await inspector.findByRole("button", { name: "Run preview" }),
     );
-    await expect(await inspector.findByRole("status")).toHaveTextContent(
-      /notes? match/,
-    );
+    await expect(
+      await inspector.findByText(/^\d+\s+notes? match/),
+    ).toBeVisible();
     await expect(
       within(
         await inspector.findByRole("list", { name: "Matching notes" }),
@@ -182,9 +182,7 @@ export const SqlCriteriaPreview: Story = {
     await userEvent.click(
       inspector.getByRole("button", { name: "Run preview" }),
     );
-    await expect(await inspector.findByRole("status")).toHaveTextContent(
-      /sample data/,
-    );
+    await expect(await inspector.findByText(/sample data/)).toBeVisible();
     await close();
   },
 };
@@ -195,9 +193,12 @@ export const CronScheduleEditor: Story = {
     const canvas = await ready(canvasElement);
     const dialog = await edit(canvas, "Weekday digest");
     const inspector = await select(dialog, /Trigger/);
-    await expect(
-      inspector.getByRole("tab", { name: "Cron", selected: true }),
-    ).toBeVisible();
+    // The inspector animates open, so wait for the tab to be laid out.
+    await waitFor(() =>
+      expect(
+        inspector.getByRole("tab", { name: "Cron", selected: true }),
+      ).toBeVisible(),
+    );
     // The editor explains the expression and offers a raw mode.
     await expect(
       await inspector.findByText(/Every weekday at 09:00/),
