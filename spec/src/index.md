@@ -48,7 +48,7 @@ release qualification remain required.
 
 ## LPW-REQ-005 — App shell layout
 
-**Requirement.** The view MUST use the Design Core App Shell body with the jj-store workflow layout: Workflows and History tabs, an overview card grid, and a history region with a workflow tree, resize handle and run list. It MUST NOT use a column canvas. The shell MUST fit its host and stay usable at narrow widths.
+**Requirement.** The view MUST use the Design Core App Shell body with the plugin-owned workflow layout: Workflows and History tabs, an overview card grid, and a history region with a workflow tree, resize handle and run list. It MUST NOT use a column canvas. The shell MUST fit its host and stay usable at narrow widths.
 
 ### Acceptance details
 
@@ -57,7 +57,7 @@ release qualification remain required.
 
 ## LPW-REQ-006 — Definition editing
 
-**Requirement.** Definitions MUST be edited through Form and YAML views of the jj-store editor dialog, with YAML in the Design Core code editor, over files in `.lapis/workflows/`. Form edits MUST be applied to the existing document so unmodelled fields survive. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
+**Requirement.** Definitions MUST be edited through Form and YAML views of the plugin-owned editor dialog, with YAML in the Design Core code editor, over files in `.lapis/workflows/`. Form edits MUST be applied to the existing document so unmodelled fields survive. Writes MUST be conditional against the last read and report conflicts. Invalid YAML MUST stay editable without being saved, and supported fields outside the edited fragment MUST be preserved.
 
 ### Acceptance details
 

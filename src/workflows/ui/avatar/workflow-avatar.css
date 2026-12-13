@@ -1,0 +1,169 @@
+.workflow-avatar {
+  --workflow-avatar-size: 2.25rem;
+  --workflow-avatar-presence-size: 0.625rem;
+
+  position: relative;
+  display: block;
+  width: var(--workflow-avatar-size);
+  height: var(--workflow-avatar-size);
+  flex: none;
+}
+
+.workflow-avatar[data-size="inline"] {
+  --workflow-avatar-size: 1.25em;
+
+  display: inline-grid;
+  align-self: center;
+  vertical-align: middle;
+}
+
+.workflow-avatar[data-size="inline"] .workflow-avatar__image {
+  font-size: var(--workflow-text-avatar-initials);
+  line-height: 1;
+}
+
+.workflow-avatar[data-size="small"] {
+  --workflow-avatar-size: 2rem;
+  --workflow-avatar-presence-size: 0.55rem;
+}
+
+.workflow-avatar[data-size="xsmall"] {
+  --workflow-avatar-size: 1.5rem;
+  --workflow-avatar-presence-size: 0.45rem;
+}
+
+.workflow-avatar[data-size="xsmall"] .workflow-avatar__image {
+  font-size: var(--workflow-text-avatar-initials);
+  line-height: 1;
+}
+
+.workflow-avatar[data-size="large"] {
+  --workflow-avatar-size: 4rem;
+  --workflow-avatar-presence-size: 0.85rem;
+}
+
+.workflow-avatar[data-size="xlarge"] {
+  --workflow-avatar-size: 6rem;
+  --workflow-avatar-presence-size: 1rem;
+}
+
+.workflow-avatar[data-shape="rounded"] .workflow-avatar__image {
+  border-radius: 25%;
+}
+
+.workflow-avatar__image {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: var(--workflow-text-body);
+  font-weight: 700;
+}
+
+.workflow-avatar__image[data-fallback-tone="blue"] {
+  --workflow-avatar-strong-background: #172554;
+  color: #ffffff;
+  background: #2563eb;
+}
+
+.workflow-avatar__image[data-fallback-tone="emerald"] {
+  --workflow-avatar-strong-background: #022c22;
+  color: #ffffff;
+  background: #047857;
+}
+
+.workflow-avatar__image[data-fallback-tone="amber"] {
+  --workflow-avatar-strong-background: #451a03;
+  color: #451a03;
+  background: #fbbf24;
+}
+
+.workflow-avatar__image[data-fallback-tone="rose"] {
+  --workflow-avatar-strong-background: #4c0519;
+  color: #ffffff;
+  background: #e11d48;
+}
+
+.workflow-avatar__image[data-fallback-tone="cyan"] {
+  --workflow-avatar-strong-background: #083344;
+  color: #083344;
+  background: #22d3ee;
+}
+
+.workflow-avatar__image[data-fallback-tone="violet"] {
+  --workflow-avatar-strong-background: #2e1065;
+  color: #ffffff;
+  background: #7c3aed;
+}
+
+.workflow-avatar__image[data-fallback-tone="orange"] {
+  --workflow-avatar-strong-background: #431407;
+  color: #ffffff;
+  background: #c2410c;
+}
+
+.workflow-avatar[data-contrast="strong"]
+  .workflow-avatar__image[data-content="initials"] {
+  color: #ffffff;
+  background: var(--workflow-avatar-strong-background, #171717);
+}
+
+.workflow-avatar__image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.workflow-avatar__image [data-ui-part="emoji"] {
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.workflow-avatar__presence {
+  position: absolute;
+  right: -0.08rem;
+  bottom: -0.08rem;
+  width: var(--workflow-avatar-presence-size);
+  height: var(--workflow-avatar-presence-size);
+  border: 2px solid var(--workflow-avatar-presence-ring, var(--background));
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.workflow-avatar__presence[data-presence="online"] {
+  background: var(--success, #08b94e);
+}
+
+.workflow-avatar__presence[data-presence="away"] {
+  background: var(--warning, #d99a00);
+}
+
+.workflow-avatar__presence[data-presence="unknown"] {
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--muted-foreground);
+}
+
+.workflow-avatar__presence[data-runtime="idle"] {
+  background: var(--success, #08b94e);
+}
+.workflow-avatar__presence[data-runtime="working"] {
+  background: var(--primary);
+}
+.workflow-avatar__presence[data-runtime="attention"],
+.workflow-avatar__presence[data-runtime="queued"] {
+  background: var(--warning, #d99a00);
+}
+.workflow-avatar__presence[data-runtime="error"] {
+  background: var(--destructive);
+}
+.workflow-avatar__presence[data-runtime="offline"],
+.workflow-avatar__presence[data-runtime="unknown"],
+.workflow-avatar__presence[data-runtime="starting"],
+.workflow-avatar__presence[data-runtime="stopping"] {
+  background: var(--muted-foreground);
+}

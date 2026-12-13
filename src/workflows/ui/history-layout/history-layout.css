@@ -1,0 +1,52 @@
+.lc-history-layout {
+  --ui-shell-body-sidebar-width: min(23rem, 38%);
+}
+
+.lc-history-layout__list-region {
+  background: var(--background);
+}
+
+.lc-history-layout__settings {
+  background: var(--background);
+}
+
+.lc-history-layout__resize-handle {
+  position: relative;
+  z-index: 3;
+  order: 0;
+  width: 1px;
+  flex: none;
+  margin-inline-start: -1px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.lc-history-layout__resize-handle > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -0.25rem;
+  width: 0.5rem;
+}
+
+.lc-history-layout__resize-handle > span::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - 0.5px);
+  width: 1px;
+  background: transparent;
+  content: "";
+  transition: background-color 120ms ease;
+}
+
+.lc-history-layout__resize-handle:hover > span::after,
+.lc-history-layout__resize-handle:focus-visible > span::after,
+.lc-history-layout__resize-handle[data-resizing] > span::after {
+  background: var(--ring);
+}
+
+.lc-history-layout__resize-handle:focus-visible {
+  outline: none;
+}

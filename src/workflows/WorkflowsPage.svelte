@@ -1,22 +1,21 @@
 <script lang="ts">
-  // Adapted from jj-store's StoreWorkflows.svelte. Selection is local state
-  // instead of routes, the single home is the vault, and the catalog comes
+  // Plugin-owned workflows page. Selection is local state instead of routes, the single home is the vault, and the catalog comes
   // from the host's WorkflowsPort through PortWorkflowTransport.
   import { onDestroy, untrack } from "svelte";
-  import "../jj/ui/store-work/community-work-layout.css";
-  import "../jj/ui/store-work/community-work-tasks.css";
-  import "../jj/ui/store-work/task-detail-layout.css";
-  import "../jj/ui/store-workflows/workflow-history.css";
-  import "../jj/ui/store-workflows/workflows.css";
-  import WorkflowFeedback from "../jj/ui/store-workflows/WorkflowFeedback.svelte";
-  import WorkflowHistory from "../jj/ui/store-workflows/WorkflowHistory.svelte";
-  import WorkflowNavigation from "../jj/ui/store-workflows/WorkflowNavigation.svelte";
-  import WorkflowOverview from "../jj/ui/store-workflows/WorkflowOverview.svelte";
-  import WorkflowCatalogMore from "../jj/ui/store-workflows/WorkflowCatalogMore.svelte";
-  import type { WorkflowEntryActions } from "../jj/ui/store-workflows/workflow-actions";
-  import type { WorkflowHistoryEntry } from "../jj/ui/store-workflows/workflow-history.svelte";
-  import { createWorkflows } from "../jj/controller/workflows.svelte";
-  import type { WorkflowSelection } from "../jj/controller/workflows-route-codec";
+  import "./ui/workflow-page-layout.css";
+  import "./ui/workflow-run-layout.css";
+  import "./ui/run-detail-layout.css";
+  import "./ui/workflow-history.css";
+  import "./ui/workflows.css";
+  import WorkflowFeedback from "./ui/WorkflowFeedback.svelte";
+  import WorkflowHistory from "./ui/WorkflowHistory.svelte";
+  import WorkflowNavigation from "./ui/WorkflowNavigation.svelte";
+  import WorkflowOverview from "./ui/WorkflowOverview.svelte";
+  import WorkflowCatalogMore from "./ui/WorkflowCatalogMore.svelte";
+  import type { WorkflowEntryActions } from "./ui/workflow-actions";
+  import type { WorkflowHistoryEntry } from "./ui/workflow-history.svelte";
+  import { createWorkflows } from "./ui/controller/workflows.svelte";
+  import type { WorkflowSelection } from "./ui/controller/workflows-route-codec";
   import { PortWorkflowTransport, VAULT_ID } from "./port-transport";
   import type { WorkflowsPort } from "./port";
   import ApprovalDialog from "./ApprovalDialog.svelte";
@@ -111,7 +110,7 @@
 
 <div class="workflows-page">
 <section
-  class="store-workflows community-projects"
+  class="workflows-page workflow-page"
   aria-label="Workflows"
   data-run-detail={selection.run ? "" : undefined}
 >
@@ -167,7 +166,7 @@
     min-height: 0;
     height: 100%;
   }
-  .workflows-page > :global(.store-workflows) {
+  .workflows-page > :global(.workflows-page) {
     flex: 1 1 0;
     min-height: 0;
     height: auto;

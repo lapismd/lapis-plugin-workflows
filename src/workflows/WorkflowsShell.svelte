@@ -36,7 +36,7 @@
   // undefined = list, null = new definition, string = existing definition.
   let editing = $state<string | null | undefined>(undefined);
 
-  // Same shell as jj-store: one body, no sidebars or column canvas.
+  // Plugin-owned shell: one body, no sidebars or column canvas.
   const shell = new AppShellController({ leftWidth: 0, rightWidth: 0 });
   shell.left.setClosed(true);
   shell.right.setClosed(true);
