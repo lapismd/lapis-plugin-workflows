@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+### Minor Changes
+
+- f577dbb: Write plugin actions as the canonical step-level `plugin-action` map and keep
+  reading `uses: plugin-action`; an older step is rewritten only when its action
+  inputs change.
+
 ## 0.4.0
 
 ### Minor Changes
