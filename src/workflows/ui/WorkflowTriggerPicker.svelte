@@ -6,26 +6,25 @@
   import Search from "@lucide/svelte/icons/search";
   import Plug from "@lucide/svelte/icons/plug";
   import { pluginCapabilityReader } from "../plugin-capability";
-  import type {
-    FormDefinition,
-    TriggerKind,
-  } from "../lapis-definition";
+  import type { FormTrigger, TriggerKind } from "../lapis-definition";
   let {
     id,
-    definition = $bindable(),
+    label = "When",
+    trigger = $bindable(),
     disabled = false,
   }: {
     id: string;
-    definition: FormDefinition;
+    label?: string;
+    trigger: FormTrigger;
     disabled?: boolean;
   } = $props();
   const read = pluginCapabilityReader();
 </script>
 
 <WorkflowSelect
-  id={`${id}-trigger`}
-  label="When"
-  value={definition.trigger.on}
+  {id}
+  {label}
+  value={trigger.on}
   {disabled}
   options={[
     { value: "manual", label: "Run manually", Icon: Play },
@@ -35,7 +34,10 @@
     { value: "plugin", label: "A plugin event", Icon: Plug },
   ]}
   onChange={(on) => {
-    definition.trigger =
+    // The new trigger takes over the saved entry, so a same-kind pick keeps
+    // that entry's comments and unmodelled keys.
+    const origin = trigger.origin;
+    const next: FormTrigger =
       on === "schedule"
         ? { on, every: "1h" }
         : on === "note"
@@ -45,5 +47,9 @@
             : on === "plugin"
               ? { on, trigger: read().triggers?.[0]?.id ?? "" }
               : { on: on as TriggerKind };
+    // Replace the fields in place so the trigger keeps its identity in the list.
+    for (const key of Object.keys(trigger) as (keyof FormTrigger)[])
+      delete trigger[key];
+    Object.assign(trigger, next, origin === undefined ? {} : { origin });
   }}
 />

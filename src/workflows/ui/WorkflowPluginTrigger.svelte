@@ -4,10 +4,12 @@
   import * as Field from "@lapismd/design-core/shadcn/field";
   import { Input } from "@lapismd/design-core/shadcn/input";
   import Plug from "@lucide/svelte/icons/plug";
-  import Filter from "@lucide/svelte/icons/list-filter";
   import WorkflowSettingsIcon from "./WorkflowSettingsIcon.svelte";
   import WorkflowSelect from "./WorkflowSelect.svelte";
+  import WorkflowConditions from "./WorkflowConditions.svelte";
   import { pluginCapabilityReader } from "../plugin-capability";
+  import { conditionScope, foldCondition } from "../condition-scope";
+  import { untrack } from "svelte";
   import type { FormTrigger } from "../lapis-definition";
 
   let {
@@ -30,6 +32,22 @@
       : []),
   ]);
   const payload = $derived(Object.entries(chosen?.payload ?? {}));
+  const scope = $derived(
+    conditionScope([trigger], (name) => known?.find((t) => t.id === name)?.payload),
+  );
+  // `where` is one expression; the list edits it as entries joined by `&&`. The
+  // entries are kept here so editing a row never rebuilds the list under it.
+  let entries = $state<string[]>(trigger.where ? [trigger.where] : []);
+  $effect(() => {
+    const saved = trigger.where?.trim() || undefined;
+    untrack(() => {
+      if (foldCondition(entries) !== saved) entries = saved ? [saved] : [];
+    });
+  });
+  function setWhere(next: string[]) {
+    entries = next;
+    trigger.where = foldCondition(next);
+  }
 </script>
 
 <Field.Field orientation="horizontal" class="workflow-settings__option-row"
@@ -75,18 +93,15 @@
     </ul>
   </div>
 {/if}
-<Field.Field orientation="horizontal" class="workflow-settings__option-row"
-  ><Field.Content
-    ><Field.Label for={`${id}-plugin-where`}
-      ><WorkflowSettingsIcon Icon={Filter} />Only when</Field.Label
-    ><Field.Description
-      >A condition over <code>event</code>. Leave empty to run for every
-      occurrence.</Field.Description
-    ></Field.Content
-  ><Input
-    id={`${id}-plugin-where`}
-    bind:value={trigger.where}
-    placeholder="event.payload.authorId != 'me'"
-    {disabled}
-  /></Field.Field
->
+<WorkflowConditions
+  id={`${id}-plugin-where`}
+  label="Only when"
+  title="Only when"
+  description="A condition over event. Leave empty to run for every occurrence."
+  rowLabel="Event condition"
+  emptyText="No condition. The workflow runs for every occurrence."
+  {scope}
+  value={entries}
+  onChange={setWhere}
+  {disabled}
+/>

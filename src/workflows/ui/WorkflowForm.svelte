@@ -56,8 +56,10 @@
   <div class="workflow-canvas">
     <div class="workflow-sequence" aria-label="Workflow sequence">
       <WorkflowStep
-        label="Trigger"
-        description={triggerLabel(definition.trigger)}
+        label={definition.triggers.length > 1 ? "Triggers" : "Trigger"}
+        description={definition.triggers.length > 1
+          ? `${definition.triggers.length} triggers: ${definition.triggers.map(triggerLabel).join("; ")}`
+          : triggerLabel(definition.triggers[0]!)}
         selected={selection === -1}
         expanded={inspector && selection === -1}
         inspectorId={id}

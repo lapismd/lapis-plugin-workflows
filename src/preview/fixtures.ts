@@ -82,7 +82,7 @@ on:
               op: "!hasProperty"
               value: status
 when:
-  - event.path startsWith 'Inbox/'
+  - startsWith(event.path, 'Inbox/')
 actions:
   - id: settle
     uses: delay
@@ -268,4 +268,46 @@ actions:
       action: comments.archive
       input:
         threadId: \${{ event.payload.threadId }}
+`;
+
+/**
+ * A plugin trigger whose `where` is a group, workflow-level `when` entries
+ * (one a group the editor can show, one it keeps as a raw custom condition),
+ * and keys and comments the form does not model.
+ */
+export const CONDITIONAL_WORKFLOW = `# Replies only on working days.
+name: Conditional replies
+enabled: true
+on:
+  # React to new comments.
+  - plugin:
+      trigger: comments.added
+      debounce: 2s
+      where: (event.payload.authorId != 'me') && (event.payload.threadId != '')
+when:
+  - run.local_date != '2026-12-25' # skip Christmas
+  - event.payload.authorId == 'ada' && event.payload.threadId != 'x'
+concurrency:
+  group: replies
+actions:
+  - id: reply
+    run: echo reply
+`;
+
+/** Two triggers, each with a comment and a key the form does not model. */
+export const TWO_TRIGGERS_WORKFLOW = `name: Digest or reply
+enabled: true
+on:
+  # A new comment.
+  - plugin:
+      trigger: comments.added
+      where: event.payload.authorId != 'me'
+      debounce: 2s
+  # Every morning.
+  - schedule:
+      cron: "0 9 * * 1-5"
+      jitter: 5s
+actions:
+  - id: digest
+    run: ./scripts/digest.sh
 `;

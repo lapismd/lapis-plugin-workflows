@@ -1,14 +1,15 @@
 <script lang="ts">
   import WorkflowSettingsIcon from "./WorkflowSettingsIcon.svelte";
-  import GitBranch from "@lucide/svelte/icons/git-branch";
   import TextCursor from "@lucide/svelte/icons/text-cursor-input";
   import Trash from "@lucide/svelte/icons/trash-2";
   import X from "@lucide/svelte/icons/x";
   import { Button } from "@lapismd/design-core/shadcn/button";
   import { Input } from "@lapismd/design-core/shadcn/input";
   import * as Field from "@lapismd/design-core/shadcn/field";
-  import WorkflowTriggerPicker from "./WorkflowTriggerPicker.svelte";
-  import WorkflowTriggerFields from "./WorkflowTriggerFields.svelte";
+  import WorkflowTriggers from "./WorkflowTriggers.svelte";
+  import WorkflowConditions from "./WorkflowConditions.svelte";
+  import { conditionScope } from "../condition-scope";
+  import { pluginCapabilityReader } from "../plugin-capability";
   import WorkflowStepFields from "./WorkflowStepFields.svelte";
   import type { FormDefinition } from "../lapis-definition";
   import "./workflow-settings.css";
@@ -33,6 +34,13 @@
     canRemove?: boolean;
     onRemove(): void;
   } = $props();
+  const read = pluginCapabilityReader();
+  const scope = $derived(
+    conditionScope(
+      definition.triggers,
+      (name) => read().triggers?.find((t) => t.id === name)?.payload,
+    ),
+  );
   const action = $derived(
     selection >= 0 ? definition.actions[selection] : undefined,
   );
@@ -40,7 +48,11 @@
 
 <aside {hidden} {id} class="workflow-inspector" aria-label="Workflow inspector">
   <header class="workflow-inspector__header">
-    <h3>{action ? `Step ${selection + 1}` : "Trigger"}</h3>
+    <h3>{action
+        ? `Step ${selection + 1}`
+        : definition.triggers.length > 1
+          ? "Triggers"
+          : "Trigger"}</h3>
     <div class="workflow-inspector__controls">
       {#if action}
         <Button
@@ -67,20 +79,17 @@
     {#key action ? `step:${action.id}` : "trigger"}
     <Field.Group class="workflow-settings__editable-rows">
       {#if !action}
-        <Field.Field orientation="horizontal" class="workflow-settings__option-row"
-          ><Field.Content
-            ><Field.Label for={`${id}-trigger`}
-              ><WorkflowSettingsIcon Icon={GitBranch} />When</Field.Label
-            ></Field.Content
-          ><WorkflowTriggerPicker
-            {id}
-            bind:definition
-            {disabled}
-          /></Field.Field
-        >
-        <WorkflowTriggerFields
-          {id}
-          bind:trigger={definition.trigger}
+        <WorkflowTriggers {id} bind:triggers={definition.triggers} {disabled} />
+        <WorkflowConditions
+          id={`${id}-when`}
+          label="Workflow conditions"
+          title="Only run when"
+          description="Every condition must hold for a run to start, whichever trigger fired."
+          rowLabel="Workflow condition"
+          emptyText="No conditions. The workflow always runs."
+          {scope}
+          value={definition.when}
+          onChange={(next) => (definition.when = next)}
           {disabled}
         />
       {:else}
